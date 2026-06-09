@@ -1,0 +1,31 @@
+[tool.poetry]
+name = "fraud-detection-backend"
+version = "0.1.0"
+description = "Fraud Detection Backend"
+authors = ["Eduardo RA" ]
+
+[tool.poetry.dependencies]
+python = "^3.12"
+fastapi = "^0.115"
+uvicorn = {extras = ["standard"], version = "^0.34.0"}
+xgboost = "^2.1"
+pandas = "^2.2"
+numpy = "^2.0"
+scikit-learn = "1.6.1"
+pyarrow = "^19.0"
+pydantic = "^2.10"
+pydantic-settings = "^2.7"
+python-dotenv = "^1.0"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.3"
+httpx = "^0.28"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-q"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

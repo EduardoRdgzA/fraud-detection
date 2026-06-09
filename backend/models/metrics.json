@@ -1,0 +1,24 @@
+{
+  "baseline": {
+    "auc_roc": 0.8444,
+    "auc_pr": 0.1238
+  },
+  "final": {
+    "auc_roc": 0.8991,
+    "auc_pr": 0.18
+  },
+  "best_params": {
+    "n_estimators": 581,
+    "max_depth": 3,
+    "learning_rate": 0.06539114070044022,
+    "subsample": 0.7292404261690051,
+    "colsample_bytree": 0.5433940774897694,
+    "reg_alpha": 0.001944514052217039,
+    "reg_lambda": 3.0218071006670977
+  },
+  "dataset": {
+    "n_train": 800000,
+    "n_test": 200000,
+    "imbalance_ratio": 90
+  }
+}
