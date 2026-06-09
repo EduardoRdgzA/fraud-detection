@@ -1,0 +1,17 @@
+services:
+  # Mono-contenedor Astro + FastAPI
+  # Landing completa en http://localhost:8000
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # URLs PUBLIC_* horneadas en build-time (ver Dockerfile frontend-builder).
+        # Override: PUBLIC_PROFILE_URL=https://... docker compose up --build
+        PUBLIC_PROFILE_URL: ${PUBLIC_PROFILE_URL:-https://ilc-hub.com}
+        # Dominio público de la app (canonical/og:url). Vacío local → se omiten.
+        PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+    ports:
+      - "8000:8000"
+    environment:
+      ALLOWED_ORIGINS: '["*"]'
