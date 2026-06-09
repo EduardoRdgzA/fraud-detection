@@ -1,0 +1,240 @@
+---
+import { icon } from "../lib/icons";
+
+const REPO_URL = "https://github.com/EduardoRdgzA/fraud-detection";
+const MEMO_URL = "/memo.pdf";
+const NOTEBOOK_URL = `${REPO_URL}/blob/main/notebooks/01_eda_and_training.ipynb`;
+const SWEETVIZ_URL = "/sweetviz.html";
+
+// ── Contacto (footer) ──
+const GITHUB_PROFILE = "https://github.com/EduardoRdgzA";
+const LINKEDIN_URL = "https://www.linkedin.com/in/eduardo-rdgz-avila";
+const X_URL = "https://x.com/Eduardo_R_A";
+---
+
+<section id="resources">
+  <div class="container">
+    <p class="eyebrow">Sección 05</p>
+    <h2>Recursos del proyecto</h2>
+    <p class="lead">
+      Documentación pensada para tres audiencias distintas. El código completo, las
+      decisiones de diseño con su justificación, y el análisis exploratorio paso a paso.
+    </p>
+
+    <div class="grid grid-2" style="margin-top: 2rem;">
+      <a class="card resource" href={REPO_URL} target="_blank" rel="noopener">
+        <div class="resource-icon" set:html={icon.github(32)} />
+        <h3>Repositorio</h3>
+        <p>Código completo en GitHub. Backend FastAPI, frontend Astro, modelo, notebook y CI.</p>
+        <span class="resource-arrow">→</span>
+      </a>
+      <a class="card resource" href={MEMO_URL} target="_blank" rel="noopener">
+        <div class="resource-icon" set:html={icon.fileText(32)} />
+        <h3>Memo técnico (PDF)</h3>
+        <p>5 minutos de lectura. Decisiones clave: desbalance, threshold, features, tuning.</p>
+        <span class="resource-arrow">→</span>
+      </a>
+      <a class="card resource" href={NOTEBOOK_URL} target="_blank" rel="noopener">
+        <div class="resource-icon" set:html={icon.notebook(32)} />
+        <h3>Notebook completo</h3>
+        <p>EDA, baseline, tuning con Optuna, SHAP. Para discusión técnica profunda.</p>
+        <span class="resource-arrow">→</span>
+      </a>
+      <a class="card resource" href={SWEETVIZ_URL} target="_blank" rel="noopener">
+        <div class="resource-icon" set:html={icon.barChart(32)} />
+        <h3>Reporte EDA interactivo</h3>
+        <p>Sweetviz auto-generado: distribución de cada feature, correlaciones, comparativa fraude vs legítimo.</p>
+        <span class="resource-arrow">→</span>
+      </a>
+    </div>
+
+    <div class="stack-section">
+      <p class="eyebrow" style="margin-bottom: 0.8rem;">Stack técnico</p>
+      <div class="stack-badges">
+        <span class="badge">Python 3.12</span>
+        <span class="badge">scikit-learn</span>
+        <span class="badge">XGBoost</span>
+        <span class="badge">Optuna</span>
+        <span class="badge">SHAP</span>
+        <span class="badge">FastAPI</span>
+        <span class="badge">Astro</span>
+        <span class="badge">TypeScript</span>
+        <span class="badge">Plotly.js</span>
+        <span class="badge">Docker</span>
+        <span class="badge">GitHub Actions</span>
+        <span class="badge">Quarto</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-id">
+        <span class="footer-name">Eduardo Rdgz-Á</span>
+        <span class="footer-keywords">
+          Machine Learning · MLOps · Data Science · Python
+        </span>
+      </div>
+      <nav class="footer-social" aria-label="Contacto">
+        <a
+          href={GITHUB_PROFILE}
+          target="_blank"
+          rel="noopener"
+          aria-label="GitHub"
+          set:html={icon.github(20)}
+        />
+        <a
+          href={LINKEDIN_URL}
+          target="_blank"
+          rel="noopener"
+          aria-label="LinkedIn"
+          set:html={icon.linkedin(20)}
+        />
+        <a
+          href={X_URL}
+          target="_blank"
+          rel="noopener"
+          aria-label="X (Twitter)"
+          set:html={icon.x(18)}
+        />
+      </nav>
+    </div>
+    <div class="footer-meta">
+      © 2026 Eduardo Rdgz-Á · MIT License
+    </div>
+  </div>
+</footer>
+
+<style>
+  .resource {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    text-decoration: none;
+    color: var(--text);
+    position: relative;
+    transition:
+      border-color 0.25s ease,
+      transform 0.25s ease,
+      box-shadow 0.35s ease;
+  }
+  .resource:hover {
+    border-color: var(--accent);
+    text-decoration: none;
+    transform: translateY(-3px);
+    box-shadow: 0 12px 36px rgba(79, 140, 255, 0.15);
+  }
+  .resource-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 52px;
+    height: 52px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(79, 140, 255, 0.18), rgba(79, 140, 255, 0.06));
+    border: 1px solid rgba(79, 140, 255, 0.25);
+    color: var(--accent);
+    margin-bottom: 0.4rem;
+    transition: transform 0.3s ease, background 0.3s ease;
+  }
+  .resource-icon svg {
+    width: 26px;
+    height: 26px;
+  }
+  .resource:hover .resource-icon {
+    transform: scale(1.05) rotate(-3deg);
+    background: linear-gradient(180deg, rgba(79, 140, 255, 0.28), rgba(79, 140, 255, 0.1));
+  }
+  .resource h3 {
+    margin: 0;
+  }
+  .resource p {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.95rem;
+  }
+  .resource-arrow {
+    color: var(--accent);
+    font-family: var(--mono);
+    align-self: flex-end;
+    font-size: 1.2rem;
+    transition: transform 0.25s ease;
+  }
+  .resource:hover .resource-arrow {
+    transform: translateX(4px);
+  }
+  .stack-section {
+    margin-top: 3rem;
+    padding-top: 2rem;
+    border-top: 1px solid var(--border);
+  }
+  .stack-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  /* ── Footer ── */
+  .footer-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+  }
+  .footer-id {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .footer-name {
+    color: var(--text);
+    font-weight: 600;
+    font-size: 1.05rem;
+    letter-spacing: -0.01em;
+  }
+  .footer-keywords {
+    font-family: var(--mono);
+    font-size: 0.8rem;
+    color: var(--text-dim);
+  }
+  .footer-social {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .footer-social a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    transition:
+      color 0.2s ease,
+      border-color 0.2s ease,
+      background 0.2s ease,
+      transform 0.1s ease;
+  }
+  .footer-social a:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: rgba(79, 140, 255, 0.08);
+    transform: translateY(-2px);
+    text-decoration: none;
+  }
+  .footer-social svg {
+    width: 18px;
+    height: 18px;
+  }
+  .footer-meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--text-faint);
+    padding-top: 1.2rem;
+    border-top: 1px solid var(--border);
+  }
+</style>

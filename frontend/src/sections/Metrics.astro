@@ -1,0 +1,195 @@
+---
+---
+
+<section id="metrics">
+  <div class="container">
+    <p class="eyebrow">Sección 01 · Qué tan bueno es</p>
+    <h2>El modelo optimizado detecta más fraude con menos errores</h2>
+    <p class="lead">
+      Evaluación sobre 200 000 transacciones que el modelo no vio durante
+      entrenamiento. Se comparan dos versiones del mismo algoritmo: una baseline sin
+      tuning y la versión final ajustada con Optuna.
+    </p>
+
+    <div class="grid grid-4" id="metric-cards" style="margin-top: 2rem;">
+      <div class="card metric">
+        <div class="metric-label">Capacidad de discriminación — antes</div>
+        <div class="metric-value" data-metric="auc_roc_baseline">—</div>
+        <div class="metric-delta-faint">AUC-ROC baseline</div>
+      </div>
+      <div class="card metric">
+        <div class="metric-label">Capacidad de discriminación — después</div>
+        <div class="metric-value" data-metric="auc_roc_final">—</div>
+        <div class="metric-delta" data-delta="auc_roc">—</div>
+      </div>
+      <div class="card metric">
+        <div class="metric-label">Calidad del ranking — antes</div>
+        <div class="metric-value" data-metric="auc_pr_baseline">—</div>
+        <div class="metric-delta-faint">AUC-PR baseline</div>
+      </div>
+      <div class="card metric">
+        <div class="metric-label">Calidad del ranking — después</div>
+        <div class="metric-value" data-metric="auc_pr_final">—</div>
+        <div class="metric-delta" data-delta="auc_pr">—</div>
+      </div>
+    </div>
+
+    <div class="grid grid-2" style="margin-top: 2rem;">
+      <div class="card">
+        <h3>ROC curve</h3>
+        <div id="plot-roc" class="plot"></div>
+        <p class="insight">
+          Entre más pegada al vértice superior izquierdo, mejor distingue el modelo
+          entre transacciones legítimas y fraudulentas. El modelo optimizado mejora
+          +0.055 respecto a la versión inicial.
+        </p>
+        <p class="data-source">
+          Fuente: 200 000 transacciones de test, dataset BAF (NeurIPS 2022).
+        </p>
+      </div>
+      <div class="card">
+        <h3>Precision-Recall curve</h3>
+        <div id="plot-pr" class="plot"></div>
+        <p class="insight">
+          Muestra qué tan preciso es el modelo conforme aumenta su cobertura de fraude.
+          La curva cae gradualmente — el modelo mantiene precisión útil incluso al
+          capturar una fracción mayor del fraude total.
+        </p>
+        <p class="data-source">
+          Fuente: 200 000 transacciones de test, dataset BAF (NeurIPS 2022).
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+  .metric-delta-faint {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .insight {
+    margin: 1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  .data-source {
+    margin: 0.8rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+</style>
+
+<script>
+  import { fetchMetrics, fetchPredictions } from "../lib/api";
+  import { rocCurve, prCurve } from "../lib/curves";
+  import { baseLayout, baseConfig, PLOT_COLORS, getPlotly } from "../lib/plotly-theme";
+
+  function setText(selector: string, value: string) {
+    const el = document.querySelector(selector);
+    if (el) el.textContent = value;
+  }
+
+  async function render() {
+    const Plotly = getPlotly();
+    const [m, preds] = await Promise.all([fetchMetrics(), fetchPredictions()]);
+
+    setText('[data-metric="auc_roc_baseline"]', m.auc_roc_baseline.toFixed(3));
+    setText('[data-metric="auc_roc_final"]', m.auc_roc_final.toFixed(3));
+    setText('[data-metric="auc_pr_baseline"]', m.auc_pr_baseline.toFixed(3));
+    setText('[data-metric="auc_pr_final"]', m.auc_pr_final.toFixed(3));
+
+    const dRoc = m.auc_roc_final - m.auc_roc_baseline;
+    const dPr = m.auc_pr_final - m.auc_pr_baseline;
+    setText('[data-delta="auc_roc"]', `${dRoc >= 0 ? "+" : ""}${dRoc.toFixed(3)} vs baseline`);
+    setText('[data-delta="auc_pr"]', `${dPr >= 0 ? "+" : ""}${dPr.toFixed(3)} vs baseline`);
+
+    const { fpr, tpr } = rocCurve(preds.rows);
+    Plotly.newPlot(
+      "plot-roc",
+      [
+        {
+          x: fpr,
+          y: tpr,
+          mode: "lines",
+          name: "ROC",
+          line: { color: PLOT_COLORS.accent, width: 2.5 },
+          hovertemplate: "FPR %{x:.2f} · TPR %{y:.2f}<extra></extra>",
+        },
+        {
+          x: [0, 1],
+          y: [0, 1],
+          mode: "lines",
+          name: "random",
+          line: { color: PLOT_COLORS.grid, dash: "dash", width: 1 },
+          hoverinfo: "skip",
+        },
+      ],
+      baseLayout({
+        xaxis: { title: "False positive rate", range: [0, 1] },
+        yaxis: { title: "True positive rate", range: [0, 1] },
+        showlegend: false,
+        annotations: [
+          {
+            x: 0.45,
+            y: 0.78,
+            text: `<b>AUC = ${m.auc_roc_final.toFixed(3)}</b>`,
+            showarrow: false,
+            font: { color: PLOT_COLORS.accent, size: 14, family: "ui-monospace" },
+            bgcolor: "rgba(11,13,16,0.85)",
+            borderpad: 4,
+          },
+          {
+            x: 0.7,
+            y: 0.62,
+            text: "modelo aleatorio",
+            showarrow: false,
+            font: { color: PLOT_COLORS.text, size: 10, family: "ui-monospace" },
+          },
+        ],
+      }),
+      baseConfig
+    );
+
+    const { precision, recall } = prCurve(preds.rows);
+    Plotly.newPlot(
+      "plot-pr",
+      [
+        {
+          x: recall,
+          y: precision,
+          mode: "lines",
+          name: "PR",
+          line: { color: PLOT_COLORS.accent, width: 2.5 },
+          hovertemplate: "Recall %{x:.2f} · Precision %{y:.2f}<extra></extra>",
+        },
+      ],
+      baseLayout({
+        xaxis: { title: "Recall", range: [0, 1] },
+        yaxis: { title: "Precision", range: [0, 1] },
+        showlegend: false,
+        annotations: [
+          {
+            x: 0.35,
+            y: 0.55,
+            text: `<b>AUC = ${m.auc_pr_final.toFixed(3)}</b>`,
+            showarrow: false,
+            font: { color: PLOT_COLORS.accent, size: 14, family: "ui-monospace" },
+            bgcolor: "rgba(11,13,16,0.85)",
+            borderpad: 4,
+          },
+        ],
+      }),
+      baseConfig
+    );
+  }
+
+  render().catch((e) => console.error("[metrics]", e));
+</script>

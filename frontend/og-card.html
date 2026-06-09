@@ -1,0 +1,142 @@
+<!doctype html>
+<!--
+  Fuente de la imagen Open Graph (1200×630). NO se sirve ni entra al build de
+  Astro (vive fuera de src/ y public/). Regenerar public/og.png con:
+
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      --headless --disable-gpu --hide-scrollbars --force-device-scale-factor=1 \
+      --window-size=1200,630 --screenshot=public/og.png \
+      "file://$PWD/og-card.html"
+-->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <style>
+      :root {
+        --bg: #0b0d10;
+        --bg-elev: #14181d;
+        --border: #262d36;
+        --text: #e6e8eb;
+        --text-dim: #9aa3ad;
+        --text-faint: #5f6973;
+        --accent: #4f8cff;
+        --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1200px; height: 630px; overflow: hidden; }
+      body {
+        background:
+          radial-gradient(900px 520px at 85% -12%, rgba(79, 140, 255, 0.2), transparent 60%),
+          var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        padding: 72px 80px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        position: relative;
+      }
+      .glow {
+        position: absolute;
+        right: -90px;
+        bottom: -130px;
+        width: 440px;
+        height: 440px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(79, 140, 255, 0.13), transparent 70%);
+      }
+      .eyebrow {
+        font-family: var(--mono);
+        font-size: 22px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--text-faint);
+      }
+      .title {
+        font-size: 88px;
+        line-height: 1.04;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-top: 18px;
+      }
+      .title .accent {
+        background: linear-gradient(120deg, var(--accent), #7aa8ff);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .sub {
+        font-size: 30px;
+        color: var(--text-dim);
+        margin-top: 26px;
+        max-width: 780px;
+        line-height: 1.4;
+      }
+      .stack { display: flex; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+      .pill {
+        font-family: var(--mono);
+        font-size: 20px;
+        color: var(--text-dim);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 8px 18px;
+        background: var(--bg-elev);
+      }
+      .footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-top: 1px solid var(--border);
+        padding-top: 28px;
+      }
+      .name { font-size: 26px; font-weight: 600; }
+      .kw {
+        font-family: var(--mono);
+        font-size: 20px;
+        color: var(--text-faint);
+        margin-top: 4px;
+      }
+      .right {
+        font-family: var(--mono);
+        font-size: 20px;
+        color: var(--text-dim);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .dot {
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        background: #3fb86c;
+        box-shadow: 0 0 0 4px rgba(63, 184, 108, 0.18);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="glow"></div>
+    <div>
+      <div class="eyebrow">ML Portfolio</div>
+      <div class="title">Fraud <span class="accent">Detection</span></div>
+      <div class="sub">
+        Detecta 8 de cada 10 fraudes revisando solo las alertas del modelo.
+        1M de transacciones · BAF NeurIPS 2022.
+      </div>
+      <div class="stack">
+        <span class="pill">XGBoost</span>
+        <span class="pill">Optuna</span>
+        <span class="pill">SHAP</span>
+        <span class="pill">FastAPI</span>
+        <span class="pill">Astro</span>
+      </div>
+    </div>
+    <div class="footer">
+      <div>
+        <div class="name">Eduardo Rdgz-Á</div>
+        <div class="kw">Machine Learning · MLOps · Data Science · Python</div>
+      </div>
+      <div class="right"><span class="dot"></span> Demo en vivo</div>
+    </div>
+  </body>
+</html>

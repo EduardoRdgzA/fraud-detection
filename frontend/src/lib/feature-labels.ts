@@ -1,0 +1,36 @@
+export const FEATURE_LABELS: Record<string, string> = {
+  housing_status: "Estatus de vivienda",
+  device_os: "Sistema operativo del dispositivo",
+  phone_home_valid: "Teléfono de hogar válido",
+  keep_alive_session: "Sesión mantenida activa",
+  has_other_cards: "Tiene otras tarjetas",
+  name_email_similarity: "Similitud nombre–correo",
+  current_address_months_count: "Meses en dirección actual",
+  prev_address_months_count: "Meses en dirección anterior",
+  income: "Ingreso declarado",
+  email_is_free: "Correo de dominio gratuito",
+  bank_branch_count_8w: "Visitas a sucursal (8 sem)",
+  intended_balcon_amount: "Monto de crédito solicitado",
+  credit_risk_score: "Score de riesgo crediticio",
+  employment_status: "Estatus laboral",
+  velocity_4w: "Frecuencia de solicitudes (4 sem)",
+  customer_age: "Edad del cliente",
+  zip_count_4w: "Solicitudes por código postal (4 sem)",
+  days_since_request: "Días desde la solicitud",
+  month: "Mes de la solicitud",
+  date_of_birth_distinct_emails_4w: "Emails distintos por fecha de nac. (4 sem)",
+  payment_type: "Tipo de pago",
+  source: "Origen de la solicitud",
+  velocity_6h: "Frecuencia de solicitudes (6 h)",
+  velocity_24h: "Frecuencia de solicitudes (24 h)",
+  bank_months_count: "Meses con cuenta bancaria",
+  proposed_credit_limit: "Límite de crédito solicitado",
+  foreign_request: "Solicitud desde el exterior",
+  session_length_in_minutes: "Duración de sesión (min)",
+  device_distinct_emails_8w: "Emails distintos por dispositivo (8 sem)",
+  device_fraud_count: "Fraudes previos en el dispositivo",
+};
+
+export function labelFor(name: string): string {
+  return FEATURE_LABELS[name] ?? name;
+}

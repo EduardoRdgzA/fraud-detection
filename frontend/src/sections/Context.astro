@@ -1,0 +1,86 @@
+---
+---
+
+<section id="context">
+  <div class="container">
+    <p class="eyebrow">El problema</p>
+    <h2>Por qué la detección de fraude no es un problema de clasificación cualquiera</h2>
+
+    <div class="context-grid">
+      <article>
+        <h3>Por qué importa</h3>
+        <p>
+          El sector bancario procesa millones de transacciones cada día. Solo cerca del
+          1% son fraudulentas, pero el costo de no detectarlas — chargebacks, multas
+          regulatorias, pérdida de confianza del cliente — se multiplica rápido. Cada
+          fraude inspeccionado a tiempo es dinero que no sale del banco.
+        </p>
+      </article>
+
+      <article>
+        <h3>Por qué es difícil</h3>
+        <p>
+          Cuando los fraudes son tan raros, las métricas tradicionales engañan. Un
+          modelo que dijera "no es fraude" a todas las transacciones tendría 99% de
+          accuracy y sería completamente inútil. El reto real no es clasificar en
+          blanco y negro, sino <strong>ordenar las transacciones por riesgo</strong>
+          para que el equipo de revisión manual sepa qué mirar primero.
+        </p>
+      </article>
+
+      <article>
+        <h3>Cómo lo aborda este modelo</h3>
+        <p>
+          Cada transacción recibe una probabilidad de fraude entre 0 y 1, y el equipo
+          de revisión inspecciona las más altas. Con el umbral de decisión por defecto,
+          el modelo detecta cerca del <strong>80% del fraude</strong> marcando solo las
+          transacciones que lo superan — un balance que puedes ajustar en vivo en la
+          siguiente sección.
+        </p>
+      </article>
+    </div>
+
+    <p class="context-bridge">
+      A continuación, cómo medimos si el modelo cumple esa promesa, cómo se comporta al
+      mover el umbral de decisión, qué features pesan más, y tres casos reales con la
+      predicción del modelo desplegado.
+    </p>
+  </div>
+</section>
+
+<style>
+  .context-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 2rem;
+    margin-top: 2.5rem;
+  }
+  .context-grid article {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+  }
+  .context-grid article h3 {
+    color: var(--accent);
+    font-size: 1rem;
+    margin: 0;
+  }
+  .context-grid article p {
+    margin: 0;
+    color: var(--text-dim);
+    font-size: 0.97rem;
+    line-height: 1.65;
+  }
+  .context-grid article strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .context-bridge {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-faint);
+    font-style: italic;
+    max-width: 70ch;
+  }
+</style>

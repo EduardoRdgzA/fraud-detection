@@ -1,0 +1,102 @@
+---
+---
+
+<section id="shap">
+  <div class="container">
+    <p class="eyebrow">Sección 03 · Por qué predice lo que predice</p>
+    <h2>El modelo señala exactamente qué disparó la sospecha</h2>
+    <p class="lead">
+      Un modelo que solo arroja una probabilidad no le sirve al equipo de revisión:
+      necesitan saber qué levantó la sospecha para investigar. <strong>SHAP</strong>
+      atribuye a cada variable cuánto empujó la decisión hacia "fraude" o "legítimo".
+      Aquí se muestran las 20 variables que más pesan en promedio sobre 2 000
+      transacciones de test.
+    </p>
+
+    <div class="card" style="margin-top: 1.6rem;">
+      <div id="plot-shap" class="plot" style="height: 520px;"></div>
+      <p class="insight">
+        El estatus de vivienda y el sistema operativo del dispositivo son las señales
+        más determinantes. Variables de comportamiento reciente — frecuencia de
+        solicitudes, visitas a sucursal — pesan más que datos demográficos estáticos
+        como la edad del cliente.
+      </p>
+      <p class="data-source">
+        Fuente: SHAP TreeExplainer sobre 2 000 transacciones de test del dataset BAF.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { fetchShap } from "../lib/api";
+  import { baseLayout, baseConfig, PLOT_COLORS, getPlotly } from "../lib/plotly-theme";
+  import { labelFor } from "../lib/feature-labels";
+
+  async function render() {
+    const Plotly = getPlotly();
+    const data = await fetchShap();
+
+    const nFeatures = data.feature_names.length;
+    const meanAbs = new Array(nFeatures).fill(0);
+    for (const row of data.shap_values) {
+      for (let i = 0; i < nFeatures; i++) {
+        meanAbs[i] += Math.abs(row[i]);
+      }
+    }
+    for (let i = 0; i < nFeatures; i++) meanAbs[i] /= data.shap_values.length;
+
+    const indexed = meanAbs.map((v, i) => ({ v, name: data.feature_names[i] }));
+    indexed.sort((a, b) => b.v - a.v);
+    const top = indexed.slice(0, 20).reverse();
+
+    const values = top.map((d) => d.v);
+    const colors = top.map((_, i) => {
+      const isTop3 = i >= top.length - 3;
+      return isTop3 ? PLOT_COLORS.accent : "#3a5a8c";
+    });
+
+    Plotly.newPlot(
+      "plot-shap",
+      [
+        {
+          x: values,
+          y: top.map((d) => labelFor(d.name)),
+          type: "bar",
+          orientation: "h",
+          marker: { color: colors },
+          text: values.map((v) => v.toFixed(3)),
+          textposition: "outside",
+          textfont: { family: "ui-monospace", size: 11, color: PLOT_COLORS.text },
+          cliponaxis: false,
+          hovertemplate: "%{y}: %{x:.3f}<extra></extra>",
+        },
+      ],
+      baseLayout({
+        margin: { t: 10, b: 40, l: 240, r: 60 },
+        xaxis: { title: "Importancia relativa", showticklabels: false },
+        yaxis: { automargin: true },
+      }),
+      baseConfig
+    );
+  }
+
+  render().catch((e) => console.error("[shap]", e));
+</script>
+
+<style>
+  .insight {
+    margin: 1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  .data-source {
+    margin: 0.8rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+</style>

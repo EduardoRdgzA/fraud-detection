@@ -1,0 +1,673 @@
+---
+import { icon } from "../lib/icons";
+---
+
+<section id="demo">
+  <div class="container">
+    <p class="eyebrow">Sección 04 · El modelo en producción</p>
+    <h2>Pasa una transacción por el modelo y observa la detección</h2>
+    <p class="lead">
+      Selecciona un caso para enviarlo al modelo desplegado en este servidor. Cada
+      caso es una transacción real del conjunto de test: el modelo nunca la vio
+      durante el entrenamiento.
+    </p>
+
+    <div class="chip-row" id="chip-row">
+      <button class="chip chip-skeleton" disabled>Cargando…</button>
+      <button class="chip chip-skeleton" disabled>Cargando…</button>
+      <button class="chip chip-skeleton" disabled>Cargando…</button>
+    </div>
+
+    <div class="stage" id="stage">
+      <div class="stage-empty" id="stage-empty">
+        <div class="stage-empty-icon">▷</div>
+        <div class="stage-empty-text">
+          Selecciona un caso arriba para evaluarlo en tiempo real.
+        </div>
+      </div>
+
+      <div class="stage-active" id="stage-active" hidden>
+        <div class="pipeline">
+          <div class="node node-client">
+            <div class="node-icon" set:html={icon.user(28)}></div>
+            <div class="node-label">Cliente</div>
+            <div class="node-sub">datos entrantes</div>
+          </div>
+
+          <div class="flow flow-1"><span class="dot"></span></div>
+
+          <div class="node node-model">
+            <div class="node-icon" set:html={icon.cpu(28)}></div>
+            <div class="node-label">Modelo XGBoost</div>
+            <div class="node-sub">procesando</div>
+          </div>
+
+          <div class="flow flow-2"><span class="dot"></span></div>
+
+          <div class="node node-result">
+            <div class="node-icon" set:html={icon.target(28)}></div>
+            <div class="node-label">Decisión</div>
+            <div class="node-sub">veredicto</div>
+          </div>
+        </div>
+
+        <div class="result-grid">
+          <div class="gauge">
+            <svg viewBox="0 0 200 200" class="gauge-svg" aria-hidden="true">
+              <circle cx="100" cy="100" r="84" class="gauge-bg"></circle>
+              <circle cx="100" cy="100" r="84" class="gauge-fill" id="gauge-fill"></circle>
+            </svg>
+            <div class="gauge-inner">
+              <div class="gauge-num" id="gauge-num">0.0%</div>
+              <div class="gauge-label">prob. fraude</div>
+            </div>
+          </div>
+
+          <div class="verdict-block" id="verdict-block">
+            <div class="verdict-icon" id="verdict-icon">—</div>
+            <div class="verdict-label" id="verdict-label">—</div>
+            <div class="verdict-sub" id="verdict-sub">—</div>
+          </div>
+
+          <div class="reasons-block">
+            <div class="reasons-title">Señales que disparon la decisión</div>
+            <ul class="reasons-list" id="reasons-list"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="data-source">
+      Fuente: dataset BAF (NeurIPS 2022). Predicción y atribuciones SHAP calculadas en
+      vivo por el modelo desplegado en este servidor.
+    </p>
+  </div>
+</section>
+
+<script>
+  import { fetchExamples } from "../lib/api";
+  import type { ExampleCase } from "../lib/api";
+  import { labelFor } from "../lib/feature-labels";
+  import { icon } from "../lib/icons";
+
+  const GAUGE_CIRC = 2 * Math.PI * 84; // ≈ 527.78
+
+  let cases: ExampleCase[] = [];
+  let activeIdx = -1;
+  let stageEmpty: HTMLElement;
+  let stageActive: HTMLElement;
+  let chipRow: HTMLElement;
+
+  function easeOutCubic(t: number): number {
+    return 1 - Math.pow(1 - t, 3);
+  }
+
+  function verdictMeta(c: ExampleCase) {
+    if (c.verdict === "fraude" && c.probability >= 0.75) {
+      return {
+        cls: "is-fraud",
+        icon: icon.shieldAlert(40),
+        label: "FRAUDE",
+        sub: "transacción bloqueada",
+      };
+    }
+    if (c.verdict === "fraude") {
+      return {
+        cls: "is-ambig",
+        icon: icon.alertTriangle(40),
+        label: "REVISIÓN",
+        sub: "requiere revisión manual",
+      };
+    }
+    return {
+      cls: "is-legit",
+      icon: icon.checkCircle(40),
+      label: "APROBADA",
+      sub: "transacción legítima",
+    };
+  }
+
+  function chipPreview(c: ExampleCase, idx: number): string {
+    const pct = (c.probability * 100).toFixed(0);
+    return `
+      <button class="chip" data-idx="${idx}">
+        <span class="chip-num">CASO ${String(idx + 1).padStart(2, "0")}</span>
+        <span class="chip-label">${c.label}</span>
+        <span class="chip-hint">▶ evaluar</span>
+      </button>
+    `;
+  }
+
+  function animateProbability(target: number, duration: number) {
+    const numEl = document.getElementById("gauge-num")!;
+    const fillEl = document.getElementById("gauge-fill") as unknown as SVGCircleElement;
+    const start = performance.now();
+    function frame(now: number) {
+      const t = Math.min((now - start) / duration, 1);
+      const v = target * easeOutCubic(t);
+      numEl.textContent = `${(v * 100).toFixed(1)}%`;
+      const offset = GAUGE_CIRC * (1 - v);
+      fillEl.style.strokeDashoffset = `${offset}`;
+      if (t < 1) requestAnimationFrame(frame);
+      else numEl.textContent = `${(target * 100).toFixed(1)}%`;
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function renderReasons(c: ExampleCase) {
+    const list = document.getElementById("reasons-list")!;
+    const maxAbs = Math.max(...c.top_reasons.map((r) => Math.abs(r.contribution)), 0.01);
+    list.innerHTML = c.top_reasons
+      .map((r, i) => {
+        const pct = (Math.abs(r.contribution) / maxAbs) * 100;
+        const sign = r.contribution >= 0 ? "+" : "";
+        const dirCls = r.direction === "fraud" ? "reason-up" : "reason-down";
+        const arrow = r.direction === "fraud" ? "▲" : "▼";
+        return `
+          <li class="reason ${dirCls}" style="animation-delay:${0.4 + i * 0.15}s">
+            <div class="reason-row">
+              <span class="reason-arrow">${arrow}</span>
+              <span class="reason-name">${labelFor(r.feature)}</span>
+              <code class="reason-value">${sign}${r.contribution.toFixed(2)}</code>
+            </div>
+            <div class="reason-bar"><div class="reason-fill" style="width:${pct}%"></div></div>
+          </li>`;
+      })
+      .join("");
+  }
+
+  function activate(idx: number) {
+    if (activeIdx === idx) return;
+    activeIdx = idx;
+    const c = cases[idx];
+    const meta = verdictMeta(c);
+
+    // chips
+    chipRow.querySelectorAll<HTMLElement>(".chip").forEach((el, i) => {
+      el.classList.toggle("is-active", i === idx);
+    });
+
+    stageEmpty.hidden = true;
+    stageActive.hidden = false;
+
+    // reset stage to clean state before animating
+    const stage = document.getElementById("stage")!;
+    stage.classList.remove("is-fraud", "is-ambig", "is-legit", "is-revealed");
+    void stage.offsetWidth; // restart animations
+    stage.classList.add("is-evaluating");
+
+    // After model "process" finishes, reveal verdict and metrics
+    window.setTimeout(() => {
+      stage.classList.remove("is-evaluating");
+      stage.classList.add(meta.cls, "is-revealed");
+      animateProbability(c.probability, 900);
+
+      document.getElementById("verdict-icon")!.innerHTML = meta.icon;
+      document.getElementById("verdict-label")!.textContent = meta.label;
+      document.getElementById("verdict-sub")!.textContent = meta.sub;
+
+      const block = document.getElementById("verdict-block")!;
+      block.className = `verdict-block ${meta.cls}`;
+
+      renderReasons(c);
+    }, 1100);
+  }
+
+  async function render() {
+    chipRow = document.getElementById("chip-row")!;
+    stageEmpty = document.getElementById("stage-empty")!;
+    stageActive = document.getElementById("stage-active")!;
+    try {
+      const data = await fetchExamples();
+      cases = data.cases;
+      chipRow.innerHTML = cases.map((c, i) => chipPreview(c, i)).join("");
+      chipRow.querySelectorAll<HTMLElement>(".chip").forEach((el) => {
+        el.addEventListener("click", () => {
+          const idx = parseInt(el.dataset.idx ?? "0", 10);
+          activate(idx);
+        });
+      });
+    } catch (e) {
+      chipRow.innerHTML = `<div class="card">Error cargando casos: ${(e as Error).message}</div>`;
+      console.error("[demo]", e);
+    }
+  }
+
+  render();
+</script>
+
+<style is:global>
+  /* ─── Chip row ─────────────────────────────────────────── */
+  .chip-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.7rem;
+    margin: 1.8rem 0 1.6rem;
+  }
+  @media (max-width: 720px) {
+    .chip-row {
+      grid-template-columns: 1fr;
+    }
+  }
+  .chip {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+    transition:
+      transform 0.2s ease,
+      border-color 0.2s ease,
+      box-shadow 0.3s ease,
+      background 0.2s ease;
+  }
+  .chip:hover:not(.is-active) {
+    transform: translateY(-3px);
+    border-color: var(--accent);
+    box-shadow: 0 10px 30px rgba(79, 140, 255, 0.18);
+  }
+  .chip-num {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-faint);
+    letter-spacing: 0.08em;
+  }
+  .chip-label {
+    font-size: 0.95rem;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .chip-hint {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    margin-top: 0.2rem;
+  }
+  .chip.is-active {
+    border-color: var(--accent);
+    background: linear-gradient(180deg, rgba(79, 140, 255, 0.12) 0%, var(--bg-card) 70%);
+    box-shadow: 0 0 0 1px var(--accent), 0 14px 40px rgba(79, 140, 255, 0.18);
+  }
+  .chip.is-active .chip-hint {
+    color: var(--accent);
+  }
+  .chip-skeleton {
+    color: var(--text-faint);
+    cursor: default;
+    opacity: 0.5;
+  }
+
+  /* ─── Stage ───────────────────────────────────────────── */
+  .stage {
+    position: relative;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 2.4rem 2rem 2.6rem;
+    background:
+      radial-gradient(60% 80% at 50% 0%, rgba(79, 140, 255, 0.06) 0%, transparent 60%),
+      var(--bg-card);
+    overflow: hidden;
+    transition:
+      border-color 0.5s ease,
+      box-shadow 0.5s ease,
+      background 0.5s ease;
+  }
+  .stage.is-fraud {
+    border-color: rgba(226, 92, 92, 0.4);
+    background:
+      radial-gradient(60% 80% at 50% 0%, rgba(226, 92, 92, 0.12) 0%, transparent 60%),
+      var(--bg-card);
+    animation: glowFraud 2.6s ease-in-out 1s infinite;
+  }
+  .stage.is-ambig {
+    border-color: rgba(224, 162, 60, 0.4);
+    background:
+      radial-gradient(60% 80% at 50% 0%, rgba(224, 162, 60, 0.10) 0%, transparent 60%),
+      var(--bg-card);
+    box-shadow: 0 0 32px rgba(224, 162, 60, 0.15);
+  }
+  .stage.is-legit {
+    border-color: rgba(63, 184, 108, 0.35);
+    background:
+      radial-gradient(60% 80% at 50% 0%, rgba(63, 184, 108, 0.10) 0%, transparent 60%),
+      var(--bg-card);
+    box-shadow: 0 0 24px rgba(63, 184, 108, 0.12);
+  }
+  @keyframes glowFraud {
+    0%, 100% { box-shadow: 0 0 24px rgba(226, 92, 92, 0.2); }
+    50% { box-shadow: 0 0 56px rgba(226, 92, 92, 0.45); }
+  }
+
+  .stage-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 3rem 1rem;
+    color: var(--text-faint);
+  }
+  .stage-empty-icon {
+    font-family: var(--mono);
+    font-size: 2.4rem;
+    color: var(--text-faint);
+    opacity: 0.5;
+  }
+  .stage-empty-text {
+    font-family: var(--mono);
+    font-size: 0.9rem;
+  }
+
+  /* ─── Pipeline ────────────────────────────────────────── */
+  .pipeline {
+    display: grid;
+    grid-template-columns: 1fr 50px 1fr 50px 1fr;
+    align-items: center;
+    gap: 0.4rem;
+    margin-bottom: 2.4rem;
+  }
+  @media (max-width: 720px) {
+    .pipeline {
+      grid-template-columns: 1fr;
+      gap: 0.8rem;
+    }
+    .pipeline .flow {
+      display: none;
+    }
+  }
+
+  .node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.25rem;
+    padding: 0.8rem 0.6rem;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    text-align: center;
+    transition: border-color 0.4s ease, box-shadow 0.4s ease;
+  }
+  .node-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--accent);
+    margin-bottom: 0.3rem;
+  }
+  .node-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .node-label {
+    font-size: 0.85rem;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .node-sub {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-faint);
+  }
+
+  .is-evaluating .node-model {
+    border-color: var(--accent);
+    box-shadow: 0 0 24px rgba(79, 140, 255, 0.3);
+    animation: pulseModel 0.9s ease-in-out infinite;
+  }
+  @keyframes pulseModel {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+  .is-revealed .node-model {
+    border-color: var(--accent);
+  }
+
+  /* ─── Flow lines with traveling dots ─────────────────── */
+  .flow {
+    position: relative;
+    height: 2px;
+    background: linear-gradient(to right, transparent, var(--border), transparent);
+  }
+  .flow .dot {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    background: var(--accent);
+    border-radius: 50%;
+    box-shadow: 0 0 12px var(--accent);
+    opacity: 0;
+  }
+  .is-evaluating .flow-1 .dot {
+    animation: travel 0.9s ease-in-out 0.05s infinite;
+    opacity: 1;
+  }
+  .is-evaluating .flow-2 .dot {
+    animation: travel 0.9s ease-in-out 0.5s infinite;
+    opacity: 1;
+  }
+  @keyframes travel {
+    0% { left: 0; opacity: 0; }
+    20% { opacity: 1; }
+    80% { opacity: 1; }
+    100% { left: 100%; opacity: 0; }
+  }
+
+  /* ─── Result grid ────────────────────────────────────── */
+  .result-grid {
+    display: grid;
+    grid-template-columns: auto auto 1fr;
+    gap: 2rem;
+    align-items: center;
+    opacity: 0;
+    transition: opacity 0.5s ease 0.2s;
+  }
+  .is-revealed .result-grid {
+    opacity: 1;
+  }
+  @media (max-width: 760px) {
+    .result-grid {
+      grid-template-columns: 1fr;
+      text-align: center;
+      gap: 1.5rem;
+    }
+  }
+
+  /* ─── Gauge ───────────────────────────────────────────── */
+  .gauge {
+    position: relative;
+    width: 200px;
+    height: 200px;
+  }
+  .gauge-svg {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+  }
+  .gauge-bg {
+    stroke: var(--bg-elev);
+    stroke-width: 14;
+    fill: none;
+  }
+  .gauge-fill {
+    stroke: var(--accent);
+    stroke-width: 14;
+    fill: none;
+    stroke-dasharray: 527.78;
+    stroke-dashoffset: 527.78;
+    stroke-linecap: round;
+    transition: stroke 0.4s ease;
+  }
+  .is-fraud .gauge-fill { stroke: var(--bad); filter: drop-shadow(0 0 8px rgba(226, 92, 92, 0.5)); }
+  .is-ambig .gauge-fill { stroke: var(--warn); filter: drop-shadow(0 0 8px rgba(224, 162, 60, 0.5)); }
+  .is-legit .gauge-fill { stroke: var(--good); filter: drop-shadow(0 0 8px rgba(63, 184, 108, 0.5)); }
+
+  .gauge-inner {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .gauge-num {
+    font-family: var(--mono);
+    font-size: 2.2rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .gauge-label {
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-top: 0.4rem;
+  }
+
+  /* ─── Verdict block ───────────────────────────────────── */
+  .verdict-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 1.4rem 1.6rem;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    min-width: 180px;
+    transform: scale(0.85);
+    opacity: 0;
+  }
+  .is-revealed .verdict-block {
+    animation: pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.55s forwards;
+  }
+  @keyframes pop {
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .verdict-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .verdict-icon svg {
+    width: 40px;
+    height: 40px;
+  }
+  .verdict-label {
+    font-family: var(--mono);
+    font-size: 1.05rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+  .verdict-sub {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+  .verdict-block.is-fraud {
+    background: linear-gradient(180deg, rgba(226, 92, 92, 0.2), rgba(226, 92, 92, 0.05));
+    border-color: rgba(226, 92, 92, 0.5);
+    color: var(--bad);
+  }
+  .verdict-block.is-ambig {
+    background: linear-gradient(180deg, rgba(224, 162, 60, 0.2), rgba(224, 162, 60, 0.05));
+    border-color: rgba(224, 162, 60, 0.5);
+    color: var(--warn);
+  }
+  .verdict-block.is-legit {
+    background: linear-gradient(180deg, rgba(63, 184, 108, 0.2), rgba(63, 184, 108, 0.05));
+    border-color: rgba(63, 184, 108, 0.5);
+    color: var(--good);
+  }
+
+  /* ─── Reasons ─────────────────────────────────────────── */
+  .reasons-title {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.7rem;
+  }
+  .reasons-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+  }
+  .reason {
+    opacity: 0;
+    animation: slideIn 0.4s ease-out forwards;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .reason-row {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.6rem;
+    align-items: center;
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-bottom: 0.3rem;
+  }
+  .reason-arrow {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    width: 1rem;
+    text-align: center;
+  }
+  .reason-up .reason-arrow { color: var(--bad); }
+  .reason-down .reason-arrow { color: var(--good); }
+  .reason-value {
+    font-family: var(--mono);
+    color: var(--text);
+    font-size: 0.78rem;
+    background: transparent;
+    padding: 0;
+  }
+  .reason-bar {
+    height: 4px;
+    background: var(--bg-elev);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .reason-fill {
+    height: 100%;
+    background: var(--text-faint);
+    border-radius: 2px;
+    animation: grow 0.6s ease-out forwards;
+    transform-origin: left;
+  }
+  .reason-up .reason-fill {
+    background: linear-gradient(90deg, rgba(226, 92, 92, 0.5), var(--bad));
+  }
+  .reason-down .reason-fill {
+    background: linear-gradient(90deg, rgba(63, 184, 108, 0.5), var(--good));
+  }
+  @keyframes grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+
+  .data-source {
+    margin: 1.5rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+</style>

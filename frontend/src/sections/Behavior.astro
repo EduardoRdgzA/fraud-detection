@@ -1,0 +1,212 @@
+---
+---
+
+<section id="behavior">
+  <div class="container">
+    <p class="eyebrow">Sección 02 · Decisión de producto</p>
+    <h2>Ajusta el balance entre cobertura y carga de trabajo</h2>
+    <p class="lead">
+      El threshold es el punto a partir del cual el modelo declara una transacción
+      como sospechosa. No existe un valor "correcto" — depende de cuánta capacidad de
+      revisión manual tenga el equipo. Subirlo reduce falsas alarmas pero deja escapar
+      fraude; bajarlo atrapa más fraude pero genera más trabajo. Mueve el slider para
+      ver el efecto en vivo sobre las 200 000 transacciones de test.
+    </p>
+
+    <div class="controls">
+      <span>Threshold</span>
+      <input id="threshold" type="range" min="0" max="1" step="0.01" value="0.5" />
+      <code id="threshold-value">0.50</code>
+    </div>
+
+    <div class="grid grid-2" style="margin-top: 1.5rem;">
+      <div class="card">
+        <h3>Confusion matrix</h3>
+        <div id="plot-cm" class="plot"></div>
+        <p class="insight" id="cm-insight">—</p>
+      </div>
+
+      <div class="card">
+        <h3>Métricas derivadas</h3>
+        <div class="grid grid-2 derived-grid" style="margin-top: 0.7rem;">
+          <div class="derived">
+            <div class="derived-tag">Precision</div>
+            <div class="derived-value" data-derived="precision">—</div>
+            <div class="derived-translation">De cada alerta, ¿cuántas eran fraude real?</div>
+          </div>
+          <div class="derived">
+            <div class="derived-tag">Recall</div>
+            <div class="derived-value" data-derived="recall">—</div>
+            <div class="derived-translation">Del fraude total, ¿cuánto capturó el modelo?</div>
+          </div>
+          <div class="derived">
+            <div class="derived-tag">F1 score</div>
+            <div class="derived-value" data-derived="f1">—</div>
+            <div class="derived-translation">Balance entre precisión y cobertura.</div>
+          </div>
+          <div class="derived">
+            <div class="derived-tag">False positive rate</div>
+            <div class="derived-value" data-derived="fpr">—</div>
+            <div class="derived-translation">% de legítimas marcadas como sospechosas.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <p class="data-source">
+      Fuente: 200 000 transacciones de test, dataset BAF (NeurIPS 2022). Threshold por
+      defecto: 0.50.
+    </p>
+
+    <p class="threshold-note">
+      Nota: el threshold por defecto (0.5) es una referencia neutral, no un valor
+      óptimo. En producción, el threshold depende del costo relativo entre un fraude
+      no detectado y una falsa alarma — una decisión del negocio, no del modelo.
+    </p>
+  </div>
+</section>
+
+<script>
+  import { fetchPredictions } from "../lib/api";
+  import type { PredictionRow } from "../lib/api";
+  import { confusion } from "../lib/curves";
+  import { baseLayout, baseConfig, PLOT_COLORS, getPlotly } from "../lib/plotly-theme";
+
+  let rows: PredictionRow[] = [];
+  const fmt = (n: number) => n.toLocaleString("es-MX");
+
+  function update(threshold: number) {
+    const Plotly = getPlotly();
+    const { tp, fp, tn, fn } = confusion(rows, threshold);
+    const cm = [
+      [tn, fp],
+      [fn, tp],
+    ];
+
+    Plotly.react(
+      "plot-cm",
+      [
+        {
+          z: cm,
+          x: ["Predicción: legítima", "Predicción: fraude"],
+          y: ["Realidad: legítima", "Realidad: fraude"],
+          type: "heatmap",
+          colorscale: [
+            [0, "#14181d"],
+            [1, PLOT_COLORS.accent],
+          ],
+          showscale: false,
+          text: cm.map((r) => r.map(fmt)),
+          texttemplate: "%{text}",
+          textfont: { color: "#e6e8eb", size: 14, family: "ui-monospace" },
+          hoverinfo: "skip",
+        },
+      ],
+      baseLayout({
+        margin: { t: 10, b: 60, l: 140, r: 20 },
+        xaxis: { side: "bottom", tickfont: { size: 11 } },
+        yaxis: { autorange: "reversed", automargin: true, tickfont: { size: 11 } },
+      }),
+      baseConfig
+    );
+
+    const flagged = tp + fp;
+    const recallPct = (tp / Math.max(tp + fn, 1)) * 100;
+    const insightEl = document.getElementById("cm-insight");
+    if (insightEl) {
+      insightEl.innerHTML = `
+        Con el umbral actual, el modelo señala <strong>${fmt(flagged)} transacciones</strong>
+        como sospechosas — de las cuales <strong>${fmt(tp)} son fraude real</strong> y
+        <strong>${fmt(fp)} son alertas incorrectas</strong>. Atrapa el
+        <strong>${recallPct.toFixed(1)}% del fraude total</strong>, dejando escapar
+        <strong>${fmt(fn)} casos</strong>.
+      `;
+    }
+
+    const precision = tp / Math.max(tp + fp, 1);
+    const recall = tp / Math.max(tp + fn, 1);
+    const f1 = (2 * precision * recall) / Math.max(precision + recall, 1e-9);
+    const fpr = fp / Math.max(fp + tn, 1);
+
+    const setDerived = (key: string, value: number) => {
+      const el = document.querySelector(`[data-derived="${key}"]`);
+      if (el) el.textContent = value.toFixed(3);
+    };
+    setDerived("precision", precision);
+    setDerived("recall", recall);
+    setDerived("f1", f1);
+    setDerived("fpr", fpr);
+  }
+
+  async function init() {
+    const data = await fetchPredictions();
+    rows = data.rows;
+    const slider = document.getElementById("threshold") as HTMLInputElement;
+    const display = document.getElementById("threshold-value")!;
+    slider.addEventListener("input", () => {
+      const t = parseFloat(slider.value);
+      display.textContent = t.toFixed(2);
+      update(t);
+    });
+    update(0.5);
+  }
+
+  init().catch((e) => console.error("[behavior]", e));
+</script>
+
+<style>
+  .insight {
+    margin: 1rem 0 0;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-dim);
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+  .insight strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .derived-grid {
+    gap: 1.2rem;
+  }
+  .derived {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+  .derived-tag {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+  .derived-value {
+    font-family: var(--mono);
+    font-size: 1.8rem;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .derived-translation {
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    line-height: 1.4;
+    margin-top: 0.1rem;
+  }
+  .data-source {
+    margin: 1.5rem 0 0;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    color: var(--text-faint);
+  }
+  .threshold-note {
+    margin: 0.6rem 0 0;
+    max-width: 70ch;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    line-height: 1.55;
+    color: var(--text-faint);
+  }
+</style>
