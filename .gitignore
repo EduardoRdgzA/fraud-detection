@@ -1,0 +1,55 @@
+# ── Entorno ──────────────────────────────────
+.env
+.env.*
+!.env.example
+
+# ── Python ───────────────────────────────────
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ── Node / Astro (frontend) ──────────────────
+node_modules/
+.astro/
+
+# ── Testing ──────────────────────────────────
+.pytest_cache/
+.coverage
+htmlcov/
+
+# ── Jupyter ──────────────────────────────────
+.ipynb_checkpoints/
+notebooks/.virtual_documents/
+
+# ── Quarto ───────────────────────────────────
+docs/_output/
+docs/.quarto/
+*.qmd.bak
+
+# ── Dev ───────────────────────────────────
+.dev/
+
+# ── Claude Code ──────────────────────────────
+# agents/ y commands/ SÍ se versionan (compartibles); lo local no.
+.claude/agent-memory/
+.claude/settings.local.json
+
+# ── IDEs ─────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# ── OS ───────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ── ML artifacts (solo si no quieres versionar modelos) ──
+# backend/models/*.pkl
+# backend/models/*.parquet
