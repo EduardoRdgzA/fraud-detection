@@ -1,0 +1,22 @@
+project:
+  type: default
+  output-dir: _output
+
+format:
+  pdf:
+    documentclass: article
+    fontsize: 11pt
+    geometry: margin=2.5cm
+    number-sections: false
+    toc: false
+    colorlinks: true
+    keep-tex: false
+  html:
+    theme: cosmo
+    number-sections: false
+    toc: true
+    toc-depth: 2
+
+execute:
+  freeze: true
+  echo: false
