@@ -27,7 +27,12 @@ Build standalone:
 docker build -t fraud-detection .  # multi-stage: Node build → Python install → runtime
 ```
 
-Render the technical memo (from `docs/`): `quarto render memo.qmd`.
+Render the technical memo (from `docs/`). There are two versions — Spanish (`memo.qmd` → `frontend/public/memo.pdf`) and US English B2 (`memo.en.qmd` → `frontend/public/memo-en.pdf`):
+```bash
+quarto render memo.qmd     && cp _output/memo.pdf    ../frontend/public/memo.pdf
+quarto render memo.en.qmd  && cp _output/memo.en.pdf ../frontend/public/memo-en.pdf
+```
+Keep both in sync when the memo content changes. The embedded figures come from the notebook (language-neutral charts), so the notebook itself stays bilingual-agnostic.
 
 After regenerating model artifacts in the notebook, also re-export `sweetviz_report.html` and copy it to `frontend/public/sweetviz.html` so the EDA card on the landing keeps working.
 
@@ -52,7 +57,15 @@ A small access-log middleware writes `METHOD PATH -> STATUS in X.Yms` for every 
 
 ### Frontend: Astro landing with client-side fetch + Plotly
 
-`frontend/src/pages/index.astro` composes sections: `Hero`, `Context`, `Metrics`, `Behavior`, `Shap`, `Demo`, `Resources`. Each section is a `.astro` file under `src/sections/` with optional inline `<script>` that fetches from `/api/*` and renders via Plotly.js (loaded from CDN in `Base.astro`).
+`frontend/src/pages/index.astro` (Spanish, `/`) and `frontend/src/pages/en/index.astro` (English, `/en/`) both compose the same sections — `Hero`, `Context`, `Metrics`, `Behavior`, `Shap`, `Demo`, `Resources` — passing a `lang` prop. Each section is a `.astro` file under `src/sections/` with optional inline `<script>` that fetches from `/api/*` and renders via Plotly.js (loaded from CDN in `Base.astro`).
+
+**i18n** (routes-based, Spanish is the default/canonical):
+- All copy lives in `src/i18n/ui.ts` — a nested `ui.{es,en}` dictionary plus helpers `getUi(lang)` and `langFromDocument()`. Strings that interpolate runtime values (e.g. the confusion-matrix insight) are stored as **functions**. Server (`.astro` frontmatter) reads `getUi(lang)`; client `<script>` blocks resolve the language at runtime via `langFromDocument()` (reads `<html lang>`), since they can't receive props.
+- `Base.astro` takes `lang` → sets `<html lang>`, `og:locale`, localized `<title>`/description, and `hreflang` alternates (`/`, `/en/`, `x-default`). `LanguageToggle.astro` (globe, top-right) links to the opposite route; `BackToProfile.astro` also takes `lang`.
+- Feature display names: `src/lib/feature-labels.ts` has ES + EN maps; `labelFor(name, lang)`.
+- The `/api/examples` endpoint takes `?lang=es|en` (localized case labels + bool display); `verdict` stays a stable internal enum (`fraude`/`legítimo`) that the frontend maps to display text. `fetchExamples(lang)` in `api.ts` passes it.
+- The memo download link (Hero CTA + Resources card) is language-aware: `/memo.pdf` on ES, `/memo-en.pdf` on EN.
+- The notebook keeps its Spanish prose (intentionally not translated); only the memo has an English version.
 
 Shared client logic lives in `src/lib/`:
 - `api.ts` — typed fetchers for each endpoint
@@ -61,8 +74,10 @@ Shared client logic lives in `src/lib/`:
 
 Public assets in `frontend/public/`:
 - `jonakoh-_-qY-XlCf9Zs4-unsplash.jpg` — hero image (Unsplash, free license)
-- `memo.pdf` — copy of `docs/_output/memo.pdf`
+- `memo.pdf` — copy of `docs/_output/memo.pdf` (Spanish)
+- `memo-en.pdf` — copy of `docs/_output/memo.en.pdf` (English)
 - `sweetviz.html` — copy of the EDA report generated in the notebook
+- `og.png` — social card; **rasterized in Spanish** and shared by both locales (regenerate from `og-card.html` if a per-language card is ever needed)
 
 ### Docker
 
