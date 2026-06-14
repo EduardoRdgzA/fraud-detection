@@ -2,7 +2,7 @@ import re
 import numpy as np
 import pandas as pd
 import xgboost as xgb
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 
 from api.schemas import ExampleResponse, ExampleCase, KeyFeature, ReasonItem
 from api.routers.predict import get_prediction
@@ -10,11 +10,22 @@ from src.predictor import FraudPredictor
 
 router = APIRouter()
 
+# Etiquetas de caso localizadas. El frontend pasa ?lang=es|en; se cae a "es"
+# para cualquier valor desconocido (compat. hacia atrás con clientes sin lang).
 LABEL_DISPLAY = {
-    "legitimo": "Caso legítimo claro",
-    "borderline": "Caso ambiguo",
-    "fraude": "Caso fraudulento claro",
+    "es": {
+        "legitimo": "Caso legítimo claro",
+        "borderline": "Caso ambiguo",
+        "fraude": "Caso fraudulento claro",
+    },
+    "en": {
+        "legitimo": "Clear legitimate case",
+        "borderline": "Ambiguous case",
+        "fraude": "Clear fraudulent case",
+    },
 }
+
+DEFAULT_CASE_LABEL = {"es": "Caso", "en": "Case"}
 
 KEY_FEATURE_NAMES = [
     "income",
@@ -49,9 +60,13 @@ def _clean_feature_name(name: str, raw_columns: set[str]) -> str:
     return stripped
 
 
-def _format(value) -> str:
+_BOOL_DISPLAY = {"es": ("sí", "no"), "en": ("yes", "no")}
+
+
+def _format(value, lang: str = "es") -> str:
     if isinstance(value, bool):
-        return "sí" if value else "no"
+        yes, no = _BOOL_DISPLAY.get(lang, _BOOL_DISPLAY["es"])
+        return yes if value else no
     if isinstance(value, (int, np.integer)):
         return str(int(value))
     if isinstance(value, (float, np.floating)):
@@ -93,23 +108,29 @@ def _top_reasons(
 
 
 def _build_case(
-    predictor: FraudPredictor, case: dict, threshold: float
+    predictor: FraudPredictor, case: dict, threshold: float, lang: str = "es"
 ) -> ExampleCase:
     features = {k: v for k, v in case.items() if k not in NON_FEATURE_KEYS}
     feature_order = list(predictor.model.feature_names_in_)
     df = pd.DataFrame([features])[feature_order]
     probability = float(predictor.model.predict_proba(df)[0, 1])
+    # verdict es un enum interno estable ("fraude"/"legítimo"); el frontend
+    # mapea su texto visible. No se localiza aquí para no romper esa lógica.
     verdict = "fraude" if probability >= threshold else "legítimo"
 
+    labels = LABEL_DISPLAY.get(lang, LABEL_DISPLAY["es"])
+    raw_label = case.get("label", "")
+    label = labels.get(raw_label, raw_label or DEFAULT_CASE_LABEL.get(lang, "Caso"))
+
     key_features = [
-        KeyFeature(name=name, value=_format(features[name]))
+        KeyFeature(name=name, value=_format(features[name], lang))
         for name in KEY_FEATURE_NAMES
         if name in features
     ]
     top_reasons = _top_reasons(predictor, df, n=3)
 
     return ExampleCase(
-        label=LABEL_DISPLAY.get(case.get("label", ""), case.get("label", "Caso")),
+        label=label,
         probability=probability,
         verdict=verdict,
         key_features=key_features,
@@ -118,7 +139,12 @@ def _build_case(
 
 
 @router.get("/examples", response_model=ExampleResponse)
-def examples(predictor: FraudPredictor = Depends(get_prediction)):
+def examples(
+    predictor: FraudPredictor = Depends(get_prediction),
+    lang: str = Query("es", pattern="^(es|en)$"),
+):
     threshold = float(predictor.threshold)
-    cases = [_build_case(predictor, case, threshold) for case in predictor.examples]
+    cases = [
+        _build_case(predictor, case, threshold, lang) for case in predictor.examples
+    ]
     return ExampleResponse(cases=cases)
