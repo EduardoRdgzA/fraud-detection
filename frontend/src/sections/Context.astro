@@ -1,50 +1,37 @@
 ---
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).context;
 ---
 
 <section id="context">
   <div class="container">
-    <p class="eyebrow">El problema</p>
-    <h2>Por qué la detección de fraude no es un problema de clasificación cualquiera</h2>
+    <p class="eyebrow">{t.eyebrow}</p>
+    <h2>{t.h2}</h2>
 
     <div class="context-grid">
       <article>
-        <h3>Por qué importa</h3>
-        <p>
-          El sector bancario procesa millones de transacciones cada día. Solo cerca del
-          1% son fraudulentas, pero el costo de no detectarlas — chargebacks, multas
-          regulatorias, pérdida de confianza del cliente — se multiplica rápido. Cada
-          fraude inspeccionado a tiempo es dinero que no sale del banco.
-        </p>
+        <h3>{t.card1Title}</h3>
+        <p>{t.card1}</p>
       </article>
 
       <article>
-        <h3>Por qué es difícil</h3>
-        <p>
-          Cuando los fraudes son tan raros, las métricas tradicionales engañan. Un
-          modelo que dijera "no es fraude" a todas las transacciones tendría 99% de
-          accuracy y sería completamente inútil. El reto real no es clasificar en
-          blanco y negro, sino <strong>ordenar las transacciones por riesgo</strong>
-          para que el equipo de revisión manual sepa qué mirar primero.
-        </p>
+        <h3>{t.card2Title}</h3>
+        <p set:html={t.card2Html} />
       </article>
 
       <article>
-        <h3>Cómo lo aborda este modelo</h3>
-        <p>
-          Cada transacción recibe una probabilidad de fraude entre 0 y 1, y el equipo
-          de revisión inspecciona las más altas. Con el umbral de decisión por defecto,
-          el modelo detecta cerca del <strong>80% del fraude</strong> marcando solo las
-          transacciones que lo superan — un balance que puedes ajustar en vivo en la
-          siguiente sección.
-        </p>
+        <h3>{t.card3Title}</h3>
+        <p set:html={t.card3Html} />
       </article>
     </div>
 
-    <p class="context-bridge">
-      A continuación, cómo medimos si el modelo cumple esa promesa, cómo se comporta al
-      mover el umbral de decisión, qué features pesan más, y tres casos reales con la
-      predicción del modelo desplegado.
-    </p>
+    <p class="context-bridge">{t.bridge}</p>
   </div>
 </section>
 

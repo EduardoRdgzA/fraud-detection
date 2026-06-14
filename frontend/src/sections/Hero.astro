@@ -1,4 +1,14 @@
 ---
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).hero;
+const memoUrl = lang === "en" ? "/memo-en.pdf" : "/memo.pdf";
+
 const PAPER_URL =
   "https://proceedings.neurips.cc/paper_files/paper/2022/hash/d9696563856bd350e4e7ac5e5812f23c-Abstract-Datasets_and_Benchmarks.html";
 ---
@@ -7,27 +17,20 @@ const PAPER_URL =
   <div class="container hero">
     <div class="hero-grid">
       <div class="hero-left">
-        <p class="eyebrow">ML Portfolio · Eduardo Rdgz-Á</p>
-        <h1>
-          Detecta <span class="hero-emph">8 de cada 10 fraudes</span> revisando
-          solo las alertas del modelo.
-        </h1>
-        <p class="lead">
-          Modelo de ranking que ayuda al equipo de revisión manual a inspeccionar
-          primero las transacciones más sospechosas. Entrenado sobre 1M de
-          transacciones bancarias anonimizadas.
-        </p>
+        <p class="eyebrow">{t.eyebrow}</p>
+        <h1 set:html={t.h1Html} />
+        <p class="lead">{t.lead}</p>
 
         <div class="hero-cta">
-          <a class="btn btn-primary" href="#demo">Ver demo en vivo →</a>
-          <a class="btn btn-secondary" href="/memo.pdf" target="_blank">
-            Memo técnico (PDF)
+          <a class="btn btn-primary" href="#demo">{t.ctaDemo}</a>
+          <a class="btn btn-secondary" href={memoUrl} target="_blank">
+            {t.ctaMemo}
           </a>
         </div>
 
         <p class="hero-dataset">
-          Dataset: <strong>BAF · NeurIPS 2022</strong> ·{" "}
-          <a href={PAPER_URL} target="_blank" rel="noopener">ver paper ↗</a>
+          {t.datasetLabel} <strong>BAF · NeurIPS 2022</strong> ·{" "}
+          <a href={PAPER_URL} target="_blank" rel="noopener">{t.paperLink}</a>
         </p>
       </div>
 
@@ -35,7 +38,7 @@ const PAPER_URL =
         <figure class="hero-figure">
           <img
             src="/jonakoh-_-qY-XlCf9Zs4-unsplash.jpg"
-            alt="Visualización abstracta de partículas en onda — representación de datos"
+            alt={t.imgAlt}
             loading="eager"
             decoding="async"
           />

@@ -1,3 +1,5 @@
+import type { Lang } from "../i18n/ui";
+
 const API_BASE = "/api";
 
 async function getJSON<T>(path: string): Promise<T> {
@@ -56,4 +58,5 @@ export interface ExamplesPayload {
 export const fetchMetrics = () => getJSON<Metrics>("/metrics");
 export const fetchPredictions = () => getJSON<PredictionsPayload>("/predictions");
 export const fetchShap = () => getJSON<ShapPayload>("/shap");
-export const fetchExamples = () => getJSON<ExamplesPayload>("/examples");
+export const fetchExamples = (lang: Lang = "es") =>
+  getJSON<ExamplesPayload>(`/examples?lang=${lang}`);

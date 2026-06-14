@@ -1,0 +1,24 @@
+---
+import Base from "../../layouts/Base.astro";
+import Hero from "../../sections/Hero.astro";
+import Context from "../../sections/Context.astro";
+import Metrics from "../../sections/Metrics.astro";
+import Behavior from "../../sections/Behavior.astro";
+import Shap from "../../sections/Shap.astro";
+import Demo from "../../sections/Demo.astro";
+import Resources from "../../sections/Resources.astro";
+
+const lang = "en";
+---
+
+<Base lang={lang}>
+  <main>
+    <Hero lang={lang} />
+    <Context lang={lang} />
+    <Metrics lang={lang} />
+    <Behavior lang={lang} />
+    <Shap lang={lang} />
+    <Demo lang={lang} />
+    <Resources lang={lang} />
+  </main>
+</Base>

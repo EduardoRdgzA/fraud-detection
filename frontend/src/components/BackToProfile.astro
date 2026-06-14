@@ -6,6 +6,15 @@
 //
 // Comportamiento: visible arriba del todo; se oculta al bajar scroll y
 // reaparece deslizándose al subir (patrón "sticky reveal").
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang?: Lang;
+}
+
+const { lang = "es" } = Astro.props;
+const label = getUi(lang).nav.backToProfile;
+
 const profileUrl = import.meta.env.PUBLIC_PROFILE_URL;
 ---
 
@@ -14,9 +23,9 @@ const profileUrl = import.meta.env.PUBLIC_PROFILE_URL;
     <a
       class="back-to-profile"
       href={profileUrl}
-      aria-label="Volver al perfil"
+      aria-label={label}
     >
-      <span aria-hidden="true">←</span> Volver al perfil
+      <span aria-hidden="true">←</span> {label}
     </a>
   )
 }

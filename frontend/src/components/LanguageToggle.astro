@@ -1,0 +1,129 @@
+---
+// Botón globo para cambiar de idioma. Enlaza a la ruta del idioma opuesto:
+// ES vive en "/" y EN en "/en/". Mismo patrón "sticky reveal" que BackToProfile
+// (visible arriba, se oculta al bajar, reaparece al subir).
+import { icon } from "../lib/icons";
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).nav;
+const href = lang === "es" ? "/en/" : "/";
+---
+
+<a class="lang-toggle" href={href} aria-label={t.toggleAria} hreflang={lang === "es" ? "en" : "es"}>
+  <span class="lang-toggle-icon" set:html={icon.globe(18)} />
+  <span class="lang-toggle-label">{t.toggleLabel}</span>
+</a>
+
+<style>
+  .lang-toggle {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1000;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--text);
+    padding: 0.55rem 0.8rem;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: color-mix(in srgb, var(--bg-elev) 80%, transparent);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    text-decoration: none;
+    transition:
+      transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1),
+      opacity 0.28s ease,
+      border-color 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .lang-toggle:hover {
+    text-decoration: none;
+    border-color: var(--accent);
+    background: var(--bg-elev);
+  }
+
+  .lang-toggle:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .lang-toggle-icon {
+    display: inline-flex;
+    align-items: center;
+    color: var(--text-dim);
+  }
+  .lang-toggle:hover .lang-toggle-icon {
+    color: var(--accent);
+  }
+  .lang-toggle-label {
+    letter-spacing: 0.05em;
+  }
+
+  /* Oculto al bajar: se desliza hacia arriba y se desvanece. */
+  .lang-toggle.is-hidden {
+    transform: translateY(-130%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  @media (max-width: 820px) {
+    .lang-toggle {
+      top: 0.6rem;
+      right: 0.6rem;
+      font-size: 0.78rem;
+      padding: 0.45rem 0.7rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .lang-toggle {
+      transition: opacity 0.2s ease, border-color 0.2s ease;
+    }
+    .lang-toggle.is-hidden {
+      transform: none;
+    }
+  }
+</style>
+
+<script>
+  const btn = document.querySelector<HTMLAnchorElement>(".lang-toggle");
+  if (btn) {
+    const TOP_ZONE = 80;
+    const DELTA = 6;
+    let lastY = window.scrollY;
+    let ticking = false;
+
+    const update = () => {
+      const y = window.scrollY;
+      if (y <= TOP_ZONE) {
+        btn.classList.remove("is-hidden");
+      } else if (y > lastY + DELTA) {
+        btn.classList.add("is-hidden");
+      } else if (y < lastY - DELTA) {
+        btn.classList.remove("is-hidden");
+      }
+      lastY = y;
+      ticking = false;
+    };
+
+    window.addEventListener(
+      "scroll",
+      () => {
+        if (!ticking) {
+          window.requestAnimationFrame(update);
+          ticking = true;
+        }
+      },
+      { passive: true },
+    );
+  }
+</script>

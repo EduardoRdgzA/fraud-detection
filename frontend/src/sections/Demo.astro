@@ -1,53 +1,55 @@
 ---
 import { icon } from "../lib/icons";
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).demo;
 ---
 
 <section id="demo">
   <div class="container">
-    <p class="eyebrow">Sección 04 · El modelo en producción</p>
-    <h2>Pasa una transacción por el modelo y observa la detección</h2>
-    <p class="lead">
-      Selecciona un caso para enviarlo al modelo desplegado en este servidor. Cada
-      caso es una transacción real del conjunto de test: el modelo nunca la vio
-      durante el entrenamiento.
-    </p>
+    <p class="eyebrow">{t.eyebrow}</p>
+    <h2>{t.h2}</h2>
+    <p class="lead">{t.lead}</p>
 
     <div class="chip-row" id="chip-row">
-      <button class="chip chip-skeleton" disabled>Cargando…</button>
-      <button class="chip chip-skeleton" disabled>Cargando…</button>
-      <button class="chip chip-skeleton" disabled>Cargando…</button>
+      <button class="chip chip-skeleton" disabled>{t.loading}</button>
+      <button class="chip chip-skeleton" disabled>{t.loading}</button>
+      <button class="chip chip-skeleton" disabled>{t.loading}</button>
     </div>
 
     <div class="stage" id="stage">
       <div class="stage-empty" id="stage-empty">
         <div class="stage-empty-icon">▷</div>
-        <div class="stage-empty-text">
-          Selecciona un caso arriba para evaluarlo en tiempo real.
-        </div>
+        <div class="stage-empty-text">{t.emptyText}</div>
       </div>
 
       <div class="stage-active" id="stage-active" hidden>
         <div class="pipeline">
           <div class="node node-client">
             <div class="node-icon" set:html={icon.user(28)}></div>
-            <div class="node-label">Cliente</div>
-            <div class="node-sub">datos entrantes</div>
+            <div class="node-label">{t.nodeClient}</div>
+            <div class="node-sub">{t.nodeClientSub}</div>
           </div>
 
           <div class="flow flow-1"><span class="dot"></span></div>
 
           <div class="node node-model">
             <div class="node-icon" set:html={icon.cpu(28)}></div>
-            <div class="node-label">Modelo XGBoost</div>
-            <div class="node-sub">procesando</div>
+            <div class="node-label">{t.nodeModel}</div>
+            <div class="node-sub">{t.nodeModelSub}</div>
           </div>
 
           <div class="flow flow-2"><span class="dot"></span></div>
 
           <div class="node node-result">
             <div class="node-icon" set:html={icon.target(28)}></div>
-            <div class="node-label">Decisión</div>
-            <div class="node-sub">veredicto</div>
+            <div class="node-label">{t.nodeResult}</div>
+            <div class="node-sub">{t.nodeResultSub}</div>
           </div>
         </div>
 
@@ -59,7 +61,7 @@ import { icon } from "../lib/icons";
             </svg>
             <div class="gauge-inner">
               <div class="gauge-num" id="gauge-num">0.0%</div>
-              <div class="gauge-label">prob. fraude</div>
+              <div class="gauge-label">{t.probLabel}</div>
             </div>
           </div>
 
@@ -70,17 +72,14 @@ import { icon } from "../lib/icons";
           </div>
 
           <div class="reasons-block">
-            <div class="reasons-title">Señales que disparon la decisión</div>
+            <div class="reasons-title">{t.reasonsTitle}</div>
             <ul class="reasons-list" id="reasons-list"></ul>
           </div>
         </div>
       </div>
     </div>
 
-    <p class="data-source">
-      Fuente: dataset BAF (NeurIPS 2022). Predicción y atribuciones SHAP calculadas en
-      vivo por el modelo desplegado en este servidor.
-    </p>
+    <p class="data-source">{t.dataSource}</p>
   </div>
 </section>
 
@@ -89,6 +88,10 @@ import { icon } from "../lib/icons";
   import type { ExampleCase } from "../lib/api";
   import { labelFor } from "../lib/feature-labels";
   import { icon } from "../lib/icons";
+  import { getUi, langFromDocument } from "../i18n/ui";
+
+  const lang = langFromDocument();
+  const t = getUi(lang).demo;
 
   const GAUGE_CIRC = 2 * Math.PI * 84; // ≈ 527.78
 
@@ -107,23 +110,23 @@ import { icon } from "../lib/icons";
       return {
         cls: "is-fraud",
         icon: icon.shieldAlert(40),
-        label: "FRAUDE",
-        sub: "transacción bloqueada",
+        label: t.verdictFraud,
+        sub: t.verdictFraudSub,
       };
     }
     if (c.verdict === "fraude") {
       return {
         cls: "is-ambig",
         icon: icon.alertTriangle(40),
-        label: "REVISIÓN",
-        sub: "requiere revisión manual",
+        label: t.verdictReview,
+        sub: t.verdictReviewSub,
       };
     }
     return {
       cls: "is-legit",
       icon: icon.checkCircle(40),
-      label: "APROBADA",
-      sub: "transacción legítima",
+      label: t.verdictApproved,
+      sub: t.verdictApprovedSub,
     };
   }
 
@@ -131,9 +134,9 @@ import { icon } from "../lib/icons";
     const pct = (c.probability * 100).toFixed(0);
     return `
       <button class="chip" data-idx="${idx}">
-        <span class="chip-num">CASO ${String(idx + 1).padStart(2, "0")}</span>
+        <span class="chip-num">${t.caseWord} ${String(idx + 1).padStart(2, "0")}</span>
         <span class="chip-label">${c.label}</span>
-        <span class="chip-hint">▶ evaluar</span>
+        <span class="chip-hint">${t.chipHint}</span>
       </button>
     `;
   }
@@ -167,7 +170,7 @@ import { icon } from "../lib/icons";
           <li class="reason ${dirCls}" style="animation-delay:${0.4 + i * 0.15}s">
             <div class="reason-row">
               <span class="reason-arrow">${arrow}</span>
-              <span class="reason-name">${labelFor(r.feature)}</span>
+              <span class="reason-name">${labelFor(r.feature, lang)}</span>
               <code class="reason-value">${sign}${r.contribution.toFixed(2)}</code>
             </div>
             <div class="reason-bar"><div class="reason-fill" style="width:${pct}%"></div></div>
@@ -218,7 +221,7 @@ import { icon } from "../lib/icons";
     stageEmpty = document.getElementById("stage-empty")!;
     stageActive = document.getElementById("stage-active")!;
     try {
-      const data = await fetchExamples();
+      const data = await fetchExamples(lang);
       cases = data.cases;
       chipRow.innerHTML = cases.map((c, i) => chipPreview(c, i)).join("");
       chipRow.querySelectorAll<HTMLElement>(".chip").forEach((el) => {
@@ -228,7 +231,7 @@ import { icon } from "../lib/icons";
         });
       });
     } catch (e) {
-      chipRow.innerHTML = `<div class="card">Error cargando casos: ${(e as Error).message}</div>`;
+      chipRow.innerHTML = `<div class="card">${t.errorLoading((e as Error).message)}</div>`;
       console.error("[demo]", e);
     }
   }

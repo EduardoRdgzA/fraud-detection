@@ -1,17 +1,19 @@
 ---
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).behavior;
 ---
 
 <section id="behavior">
   <div class="container">
-    <p class="eyebrow">Sección 02 · Decisión de producto</p>
-    <h2>Ajusta el balance entre cobertura y carga de trabajo</h2>
-    <p class="lead">
-      El threshold es el punto a partir del cual el modelo declara una transacción
-      como sospechosa. No existe un valor "correcto" — depende de cuánta capacidad de
-      revisión manual tenga el equipo. Subirlo reduce falsas alarmas pero deja escapar
-      fraude; bajarlo atrapa más fraude pero genera más trabajo. Mueve el slider para
-      ver el efecto en vivo sobre las 200 000 transacciones de test.
-    </p>
+    <p class="eyebrow">{t.eyebrow}</p>
+    <h2>{t.h2}</h2>
+    <p class="lead">{t.lead}</p>
 
     <div class="controls">
       <span>Threshold</span>
@@ -21,48 +23,41 @@
 
     <div class="grid grid-2" style="margin-top: 1.5rem;">
       <div class="card">
-        <h3>Confusion matrix</h3>
+        <h3>{t.cmTitle}</h3>
         <div id="plot-cm" class="plot"></div>
         <p class="insight" id="cm-insight">—</p>
       </div>
 
       <div class="card">
-        <h3>Métricas derivadas</h3>
+        <h3>{t.derivedTitle}</h3>
         <div class="grid grid-2 derived-grid" style="margin-top: 0.7rem;">
           <div class="derived">
             <div class="derived-tag">Precision</div>
             <div class="derived-value" data-derived="precision">—</div>
-            <div class="derived-translation">De cada alerta, ¿cuántas eran fraude real?</div>
+            <div class="derived-translation">{t.precisionHint}</div>
           </div>
           <div class="derived">
             <div class="derived-tag">Recall</div>
             <div class="derived-value" data-derived="recall">—</div>
-            <div class="derived-translation">Del fraude total, ¿cuánto capturó el modelo?</div>
+            <div class="derived-translation">{t.recallHint}</div>
           </div>
           <div class="derived">
             <div class="derived-tag">F1 score</div>
             <div class="derived-value" data-derived="f1">—</div>
-            <div class="derived-translation">Balance entre precisión y cobertura.</div>
+            <div class="derived-translation">{t.f1Hint}</div>
           </div>
           <div class="derived">
             <div class="derived-tag">False positive rate</div>
             <div class="derived-value" data-derived="fpr">—</div>
-            <div class="derived-translation">% de legítimas marcadas como sospechosas.</div>
+            <div class="derived-translation">{t.fprHint}</div>
           </div>
         </div>
       </div>
     </div>
 
-    <p class="data-source">
-      Fuente: 200 000 transacciones de test, dataset BAF (NeurIPS 2022). Threshold por
-      defecto: 0.50.
-    </p>
+    <p class="data-source">{t.dataSource}</p>
 
-    <p class="threshold-note">
-      Nota: el threshold por defecto (0.5) es una referencia neutral, no un valor
-      óptimo. En producción, el threshold depende del costo relativo entre un fraude
-      no detectado y una falsa alarma — una decisión del negocio, no del modelo.
-    </p>
+    <p class="threshold-note">{t.note}</p>
   </div>
 </section>
 
@@ -71,9 +66,13 @@
   import type { PredictionRow } from "../lib/api";
   import { confusion } from "../lib/curves";
   import { baseLayout, baseConfig, PLOT_COLORS, getPlotly } from "../lib/plotly-theme";
+  import { getUi, langFromDocument, numberLocale } from "../i18n/ui";
+
+  const lang = langFromDocument();
+  const t = getUi(lang).behavior;
 
   let rows: PredictionRow[] = [];
-  const fmt = (n: number) => n.toLocaleString("es-MX");
+  const fmt = (n: number) => n.toLocaleString(numberLocale[lang]);
 
   function update(threshold: number) {
     const Plotly = getPlotly();
@@ -88,8 +87,8 @@
       [
         {
           z: cm,
-          x: ["Predicción: legítima", "Predicción: fraude"],
-          y: ["Realidad: legítima", "Realidad: fraude"],
+          x: [t.cmPredLegit, t.cmPredFraud],
+          y: [t.cmRealLegit, t.cmRealFraud],
           type: "heatmap",
           colorscale: [
             [0, "#14181d"],
@@ -114,13 +113,13 @@
     const recallPct = (tp / Math.max(tp + fn, 1)) * 100;
     const insightEl = document.getElementById("cm-insight");
     if (insightEl) {
-      insightEl.innerHTML = `
-        Con el umbral actual, el modelo señala <strong>${fmt(flagged)} transacciones</strong>
-        como sospechosas — de las cuales <strong>${fmt(tp)} son fraude real</strong> y
-        <strong>${fmt(fp)} son alertas incorrectas</strong>. Atrapa el
-        <strong>${recallPct.toFixed(1)}% del fraude total</strong>, dejando escapar
-        <strong>${fmt(fn)} casos</strong>.
-      `;
+      insightEl.innerHTML = t.cmInsight(
+        fmt(flagged),
+        fmt(tp),
+        fmt(fp),
+        recallPct.toFixed(1),
+        fmt(fn),
+      );
     }
 
     const precision = tp / Math.max(tp + fp, 1);

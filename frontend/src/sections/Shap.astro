@@ -1,29 +1,24 @@
 ---
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).shap;
 ---
 
 <section id="shap">
   <div class="container">
-    <p class="eyebrow">Sección 03 · Por qué predice lo que predice</p>
-    <h2>El modelo señala exactamente qué disparó la sospecha</h2>
-    <p class="lead">
-      Un modelo que solo arroja una probabilidad no le sirve al equipo de revisión:
-      necesitan saber qué levantó la sospecha para investigar. <strong>SHAP</strong>
-      atribuye a cada variable cuánto empujó la decisión hacia "fraude" o "legítimo".
-      Aquí se muestran las 20 variables que más pesan en promedio sobre 2 000
-      transacciones de test.
-    </p>
+    <p class="eyebrow">{t.eyebrow}</p>
+    <h2>{t.h2}</h2>
+    <p class="lead" set:html={t.leadHtml} />
 
     <div class="card" style="margin-top: 1.6rem;">
       <div id="plot-shap" class="plot" style="height: 520px;"></div>
-      <p class="insight">
-        El estatus de vivienda y el sistema operativo del dispositivo son las señales
-        más determinantes. Variables de comportamiento reciente — frecuencia de
-        solicitudes, visitas a sucursal — pesan más que datos demográficos estáticos
-        como la edad del cliente.
-      </p>
-      <p class="data-source">
-        Fuente: SHAP TreeExplainer sobre 2 000 transacciones de test del dataset BAF.
-      </p>
+      <p class="insight">{t.insight}</p>
+      <p class="data-source">{t.dataSource}</p>
     </div>
   </div>
 </section>
@@ -32,6 +27,10 @@
   import { fetchShap } from "../lib/api";
   import { baseLayout, baseConfig, PLOT_COLORS, getPlotly } from "../lib/plotly-theme";
   import { labelFor } from "../lib/feature-labels";
+  import { getUi, langFromDocument } from "../i18n/ui";
+
+  const lang = langFromDocument();
+  const t = getUi(lang).shap;
 
   async function render() {
     const Plotly = getPlotly();
@@ -61,7 +60,7 @@
       [
         {
           x: values,
-          y: top.map((d) => labelFor(d.name)),
+          y: top.map((d) => labelFor(d.name, lang)),
           type: "bar",
           orientation: "h",
           marker: { color: colors },
@@ -74,7 +73,7 @@
       ],
       baseLayout({
         margin: { t: 10, b: 40, l: 240, r: 60 },
-        xaxis: { title: "Importancia relativa", showticklabels: false },
+        xaxis: { title: t.xAxisTitle, showticklabels: false },
         yaxis: { automargin: true },
       }),
       baseConfig

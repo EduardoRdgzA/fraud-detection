@@ -7,16 +7,18 @@ import Behavior from "../sections/Behavior.astro";
 import Shap from "../sections/Shap.astro";
 import Demo from "../sections/Demo.astro";
 import Resources from "../sections/Resources.astro";
+
+const lang = "es";
 ---
 
-<Base>
+<Base lang={lang}>
   <main>
-    <Hero />
-    <Context />
-    <Metrics />
-    <Behavior />
-    <Shap />
-    <Demo />
-    <Resources />
+    <Hero lang={lang} />
+    <Context lang={lang} />
+    <Metrics lang={lang} />
+    <Behavior lang={lang} />
+    <Shap lang={lang} />
+    <Demo lang={lang} />
+    <Resources lang={lang} />
   </main>
 </Base>

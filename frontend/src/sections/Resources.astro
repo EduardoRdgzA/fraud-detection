@@ -1,8 +1,16 @@
 ---
 import { icon } from "../lib/icons";
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).resources;
 
 const REPO_URL = "https://github.com/EduardoRdgzA/fraud-detection";
-const MEMO_URL = "/memo.pdf";
+const MEMO_URL = lang === "en" ? "/memo-en.pdf" : "/memo.pdf";
 const NOTEBOOK_URL = `${REPO_URL}/blob/main/notebooks/01_eda_and_training.ipynb`;
 const SWEETVIZ_URL = "/sweetviz.html";
 
@@ -14,42 +22,39 @@ const X_URL = "https://x.com/Eduardo_R_A";
 
 <section id="resources">
   <div class="container">
-    <p class="eyebrow">Sección 05</p>
-    <h2>Recursos del proyecto</h2>
-    <p class="lead">
-      Documentación pensada para tres audiencias distintas. El código completo, las
-      decisiones de diseño con su justificación, y el análisis exploratorio paso a paso.
-    </p>
+    <p class="eyebrow">{t.eyebrow}</p>
+    <h2>{t.h2}</h2>
+    <p class="lead">{t.lead}</p>
 
     <div class="grid grid-2" style="margin-top: 2rem;">
       <a class="card resource" href={REPO_URL} target="_blank" rel="noopener">
         <div class="resource-icon" set:html={icon.github(32)} />
-        <h3>Repositorio</h3>
-        <p>Código completo en GitHub. Backend FastAPI, frontend Astro, modelo, notebook y CI.</p>
+        <h3>{t.repoTitle}</h3>
+        <p>{t.repoDesc}</p>
         <span class="resource-arrow">→</span>
       </a>
       <a class="card resource" href={MEMO_URL} target="_blank" rel="noopener">
         <div class="resource-icon" set:html={icon.fileText(32)} />
-        <h3>Memo técnico (PDF)</h3>
-        <p>5 minutos de lectura. Decisiones clave: desbalance, threshold, features, tuning.</p>
+        <h3>{t.memoTitle}</h3>
+        <p>{t.memoDesc}</p>
         <span class="resource-arrow">→</span>
       </a>
       <a class="card resource" href={NOTEBOOK_URL} target="_blank" rel="noopener">
         <div class="resource-icon" set:html={icon.notebook(32)} />
-        <h3>Notebook completo</h3>
-        <p>EDA, baseline, tuning con Optuna, SHAP. Para discusión técnica profunda.</p>
+        <h3>{t.notebookTitle}</h3>
+        <p>{t.notebookDesc}</p>
         <span class="resource-arrow">→</span>
       </a>
       <a class="card resource" href={SWEETVIZ_URL} target="_blank" rel="noopener">
         <div class="resource-icon" set:html={icon.barChart(32)} />
-        <h3>Reporte EDA interactivo</h3>
-        <p>Sweetviz auto-generado: distribución de cada feature, correlaciones, comparativa fraude vs legítimo.</p>
+        <h3>{t.edaTitle}</h3>
+        <p>{t.edaDesc}</p>
         <span class="resource-arrow">→</span>
       </a>
     </div>
 
     <div class="stack-section">
-      <p class="eyebrow" style="margin-bottom: 0.8rem;">Stack técnico</p>
+      <p class="eyebrow" style="margin-bottom: 0.8rem;">{t.stackTitle}</p>
       <div class="stack-badges">
         <span class="badge">Python 3.12</span>
         <span class="badge">scikit-learn</span>
@@ -77,7 +82,7 @@ const X_URL = "https://x.com/Eduardo_R_A";
           Machine Learning · MLOps · Data Science · Python
         </span>
       </div>
-      <nav class="footer-social" aria-label="Contacto">
+      <nav class="footer-social" aria-label={t.contactAria}>
         <a
           href={GITHUB_PROFILE}
           target="_blank"

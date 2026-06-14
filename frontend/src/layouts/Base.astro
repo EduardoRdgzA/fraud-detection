@@ -1,16 +1,20 @@
 ---
 import "../styles/global.css";
 import BackToProfile from "../components/BackToProfile.astro";
+import LanguageToggle from "../components/LanguageToggle.astro";
+import { getUi, type Lang } from "../i18n/ui";
 
 interface Props {
+  lang?: Lang;
   title?: string;
   description?: string;
 }
 
-const {
-  title = "Fraud Detection — XGBoost + SHAP",
-  description = "Detección de fraude bancario sobre el dataset BAF (NeurIPS 2022) con XGBoost, Optuna y SHAP. Demo desplegado con FastAPI + Astro.",
-} = Astro.props;
+const { lang = "es", title, description } = Astro.props;
+const t = getUi(lang).meta;
+
+const pageTitle = title ?? t.title;
+const pageDescription = description ?? t.description;
 
 // Dominio público de la app (ej. https://fraud.ilc-hub.com), inyectado en
 // build-time vía PUBLIC_SITE_URL. Si no está seteado, se omiten canonical/og:url.
@@ -18,27 +22,39 @@ const siteUrl = import.meta.env.PUBLIC_SITE_URL;
 const canonicalURL = siteUrl
   ? new URL(Astro.url.pathname, siteUrl).href
   : undefined;
+// Alternates hreflang: ES vive en "/" y EN en "/en/". Solo se emiten con URL
+// absoluta (PUBLIC_SITE_URL), que es lo que requieren los buscadores.
+const altEs = siteUrl ? new URL("/", siteUrl).href : undefined;
+const altEn = siteUrl ? new URL("/en/", siteUrl).href : undefined;
 // og:image/twitter:image requieren URL absoluta (WhatsApp/X no resuelven
 // rutas relativas) → solo se emiten cuando PUBLIC_SITE_URL está seteada.
 const ogImage = siteUrl ? new URL("/og.png", siteUrl).href : undefined;
-const ogImageAlt =
-  "Fraud Detection — demo de detección de fraude con XGBoost, Optuna y SHAP por Eduardo Rdgz-Á";
+const ogImageAlt = t.ogImageAlt;
 ---
 
 <!doctype html>
-<html lang="es">
+<html lang={lang}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content={description} />
+    <meta name="description" content={pageDescription} />
     {canonicalURL && <link rel="canonical" href={canonicalURL} />}
+    {
+      altEs && altEn && (
+        <>
+          <link rel="alternate" hreflang="es" href={altEs} />
+          <link rel="alternate" hreflang="en" href={altEn} />
+          <link rel="alternate" hreflang="x-default" href={altEs} />
+        </>
+      )
+    }
 
     <!-- Open Graph (WhatsApp, LinkedIn, Facebook) -->
-    <meta property="og:title" content={title} />
-    <meta property="og:description" content={description} />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={pageDescription} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Fraud Detection" />
-    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale" content={t.ogLocale} />
     {canonicalURL && <meta property="og:url" content={canonicalURL} />}
     {
       ogImage && (
@@ -55,11 +71,11 @@ const ogImageAlt =
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@Eduardo_R_A" />
     <meta name="twitter:creator" content="@Eduardo_R_A" />
-    <meta name="twitter:title" content={title} />
-    <meta name="twitter:description" content={description} />
+    <meta name="twitter:title" content={pageTitle} />
+    <meta name="twitter:description" content={pageDescription} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
 
-    <title>{title}</title>
+    <title>{pageTitle}</title>
     <link rel="preconnect" href="https://cdn.plot.ly" />
     <script
       is:inline
@@ -67,7 +83,8 @@ const ogImageAlt =
       charset="utf-8"></script>
   </head>
   <body>
-    <BackToProfile />
+    <BackToProfile lang={lang} />
+    <LanguageToggle lang={lang} />
     <slot />
   </body>
 </html>

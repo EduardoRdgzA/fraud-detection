@@ -1,34 +1,38 @@
 ---
+import { getUi, type Lang } from "../i18n/ui";
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = getUi(lang).metrics;
 ---
 
 <section id="metrics">
   <div class="container">
-    <p class="eyebrow">Sección 01 · Qué tan bueno es</p>
-    <h2>El modelo optimizado detecta más fraude con menos errores</h2>
-    <p class="lead">
-      Evaluación sobre 200 000 transacciones que el modelo no vio durante
-      entrenamiento. Se comparan dos versiones del mismo algoritmo: una baseline sin
-      tuning y la versión final ajustada con Optuna.
-    </p>
+    <p class="eyebrow">{t.eyebrow}</p>
+    <h2>{t.h2}</h2>
+    <p class="lead">{t.lead}</p>
 
     <div class="grid grid-4" id="metric-cards" style="margin-top: 2rem;">
       <div class="card metric">
-        <div class="metric-label">Capacidad de discriminación — antes</div>
+        <div class="metric-label">{t.cardDiscBefore}</div>
         <div class="metric-value" data-metric="auc_roc_baseline">—</div>
-        <div class="metric-delta-faint">AUC-ROC baseline</div>
+        <div class="metric-delta-faint">{t.aucRocBaseline}</div>
       </div>
       <div class="card metric">
-        <div class="metric-label">Capacidad de discriminación — después</div>
+        <div class="metric-label">{t.cardDiscAfter}</div>
         <div class="metric-value" data-metric="auc_roc_final">—</div>
         <div class="metric-delta" data-delta="auc_roc">—</div>
       </div>
       <div class="card metric">
-        <div class="metric-label">Calidad del ranking — antes</div>
+        <div class="metric-label">{t.cardRankBefore}</div>
         <div class="metric-value" data-metric="auc_pr_baseline">—</div>
-        <div class="metric-delta-faint">AUC-PR baseline</div>
+        <div class="metric-delta-faint">{t.aucPrBaseline}</div>
       </div>
       <div class="card metric">
-        <div class="metric-label">Calidad del ranking — después</div>
+        <div class="metric-label">{t.cardRankAfter}</div>
         <div class="metric-value" data-metric="auc_pr_final">—</div>
         <div class="metric-delta" data-delta="auc_pr">—</div>
       </div>
@@ -36,28 +40,16 @@
 
     <div class="grid grid-2" style="margin-top: 2rem;">
       <div class="card">
-        <h3>ROC curve</h3>
+        <h3>{t.rocTitle}</h3>
         <div id="plot-roc" class="plot"></div>
-        <p class="insight">
-          Entre más pegada al vértice superior izquierdo, mejor distingue el modelo
-          entre transacciones legítimas y fraudulentas. El modelo optimizado mejora
-          +0.055 respecto a la versión inicial.
-        </p>
-        <p class="data-source">
-          Fuente: 200 000 transacciones de test, dataset BAF (NeurIPS 2022).
-        </p>
+        <p class="insight">{t.rocInsight}</p>
+        <p class="data-source">{t.dataSource}</p>
       </div>
       <div class="card">
-        <h3>Precision-Recall curve</h3>
+        <h3>{t.prTitle}</h3>
         <div id="plot-pr" class="plot"></div>
-        <p class="insight">
-          Muestra qué tan preciso es el modelo conforme aumenta su cobertura de fraude.
-          La curva cae gradualmente — el modelo mantiene precisión útil incluso al
-          capturar una fracción mayor del fraude total.
-        </p>
-        <p class="data-source">
-          Fuente: 200 000 transacciones de test, dataset BAF (NeurIPS 2022).
-        </p>
+        <p class="insight">{t.prInsight}</p>
+        <p class="data-source">{t.dataSource}</p>
       </div>
     </div>
   </div>
@@ -91,6 +83,9 @@
   import { fetchMetrics, fetchPredictions } from "../lib/api";
   import { rocCurve, prCurve } from "../lib/curves";
   import { baseLayout, baseConfig, PLOT_COLORS, getPlotly } from "../lib/plotly-theme";
+  import { getUi, langFromDocument } from "../i18n/ui";
+
+  const t = getUi(langFromDocument()).metrics;
 
   function setText(selector: string, value: string) {
     const el = document.querySelector(selector);
@@ -108,8 +103,8 @@
 
     const dRoc = m.auc_roc_final - m.auc_roc_baseline;
     const dPr = m.auc_pr_final - m.auc_pr_baseline;
-    setText('[data-delta="auc_roc"]', `${dRoc >= 0 ? "+" : ""}${dRoc.toFixed(3)} vs baseline`);
-    setText('[data-delta="auc_pr"]', `${dPr >= 0 ? "+" : ""}${dPr.toFixed(3)} vs baseline`);
+    setText('[data-delta="auc_roc"]', `${dRoc >= 0 ? "+" : ""}${dRoc.toFixed(3)} ${t.deltaSuffix}`);
+    setText('[data-delta="auc_pr"]', `${dPr >= 0 ? "+" : ""}${dPr.toFixed(3)} ${t.deltaSuffix}`);
 
     const { fpr, tpr } = rocCurve(preds.rows);
     Plotly.newPlot(
@@ -149,7 +144,7 @@
           {
             x: 0.7,
             y: 0.62,
-            text: "modelo aleatorio",
+            text: t.randomModel,
             showarrow: false,
             font: { color: PLOT_COLORS.text, size: 10, family: "ui-monospace" },
           },

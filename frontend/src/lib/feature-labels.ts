@@ -1,4 +1,6 @@
-export const FEATURE_LABELS: Record<string, string> = {
+import type { Lang } from "../i18n/ui";
+
+const FEATURE_LABELS_ES: Record<string, string> = {
   housing_status: "Estatus de vivienda",
   device_os: "Sistema operativo del dispositivo",
   phone_home_valid: "Teléfono de hogar válido",
@@ -31,6 +33,44 @@ export const FEATURE_LABELS: Record<string, string> = {
   device_fraud_count: "Fraudes previos en el dispositivo",
 };
 
-export function labelFor(name: string): string {
-  return FEATURE_LABELS[name] ?? name;
+const FEATURE_LABELS_EN: Record<string, string> = {
+  housing_status: "Housing status",
+  device_os: "Device operating system",
+  phone_home_valid: "Valid home phone",
+  keep_alive_session: "Kept session alive",
+  has_other_cards: "Has other cards",
+  name_email_similarity: "Name–email similarity",
+  current_address_months_count: "Months at current address",
+  prev_address_months_count: "Months at previous address",
+  income: "Declared income",
+  email_is_free: "Free-domain email",
+  bank_branch_count_8w: "Branch visits (8 wk)",
+  intended_balcon_amount: "Requested credit amount",
+  credit_risk_score: "Credit risk score",
+  employment_status: "Employment status",
+  velocity_4w: "Request frequency (4 wk)",
+  customer_age: "Customer age",
+  zip_count_4w: "Requests per ZIP code (4 wk)",
+  days_since_request: "Days since request",
+  month: "Request month",
+  date_of_birth_distinct_emails_4w: "Distinct emails per DOB (4 wk)",
+  payment_type: "Payment type",
+  source: "Request source",
+  velocity_6h: "Request frequency (6 h)",
+  velocity_24h: "Request frequency (24 h)",
+  bank_months_count: "Months with bank account",
+  proposed_credit_limit: "Requested credit limit",
+  foreign_request: "Foreign request",
+  session_length_in_minutes: "Session length (min)",
+  device_distinct_emails_8w: "Distinct emails per device (8 wk)",
+  device_fraud_count: "Prior frauds on device",
+};
+
+const LABELS: Record<Lang, Record<string, string>> = {
+  es: FEATURE_LABELS_ES,
+  en: FEATURE_LABELS_EN,
+};
+
+export function labelFor(name: string, lang: Lang = "es"): string {
+  return LABELS[lang]?.[name] ?? FEATURE_LABELS_ES[name] ?? name;
 }
