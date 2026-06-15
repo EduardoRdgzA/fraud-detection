@@ -5,7 +5,7 @@
 > **Real-time fraud scoring on 1M bank transactions.**
 > XGBoost trained on BAF NeurIPS 2022, served via FastAPI, with an Astro static frontend, packaged as a single Docker container and deployed on Railway.
 
-**[Live Demo](https://fraud.ilc-hub.com)** · [API Docs](https://fraud.ilc-hub.com/docs) · [Technical Memo](https://fraud.ilc-hub.com/memo.pdf) · [Notebook](notebooks/01_eda_and_training.ipynb)
+**[Live Demo](https://fraud-detection.eravila.dev)** · [API Docs](https://fraud-detection.eravila.dev/docs) · [Technical Memo](https://fraud-detection.eravila.dev/memo.pdf) · [Notebook](notebooks/01_eda_and_training.ipynb)
 
 ---
 
@@ -14,9 +14,9 @@
 
 | Service  | URL                                                              |
 | -------- | ---------------------------------------------------------------- |
-| Frontend | [https://fraud.ilc-hub.com](https://fraud.ilc-hub.com)           |
-| API      | [https://fraud.ilc-hub.com/api](https://fraud.ilc-hub.com/api)   |
-| API Docs | [https://fraud.ilc-hub.com/docs](https://fraud.ilc-hub.com/docs) |
+| Frontend | [https://fraud-detection.eravila.dev](https://fraud-detection.eravila.dev)           |
+| API      | [https://fraud-detection.eravila.dev/api](https://fraud-detection.eravila.dev/api)   |
+| API Docs | [https://fraud-detection.eravila.dev/docs](https://fraud-detection.eravila.dev/docs) |
 
 
 ## Architecture
@@ -52,8 +52,9 @@ A single Docker container serves both the REST API (`/api/*`) and the static Ast
                   ┌─────┴──────┐
                   │  Railway   │
                   │ 1 service  │
-                  │ fraud.ilc- │
-                  │  hub.com   │
+                  │   fraud-   │
+                  │ detection. │
+                  │ eravila.dev│
                   └────────────┘
 ```
 
@@ -157,7 +158,7 @@ That is all that is needed. The Astro build is already baked into the image, so 
 Railway builds the root `Dockerfile` and runs the resulting mono-container as a single service:
 
 - One service serves both the API and the static frontend from the same origin.
-- The custom domain `fraud.ilc-hub.com` points to the service.
+- The custom domain `fraud-detection.eravila.dev` points to the service.
 - Environment variables are configured via the Railway dashboard (not committed in `.env`).
 
 CI workflow (`ci.yml`) runs on every push and pull request to `main`: a backend smoke test (loads the model and predictor), an Astro build, and a full mono-container Docker build. Deployment itself is handled by Railway's git integration, not by GitHub Actions.
@@ -179,8 +180,8 @@ Full schema available at `/docs` (Swagger UI).
 
 ## Related Resources
 
-- [Live demo](https://fraud.ilc-hub.com)
-- [Technical memo (PDF)](https://fraud.ilc-hub.com/memo.pdf) — design decisions, metrics, SHAP analysis
+- [Live demo](https://fraud-detection.eravila.dev)
+- [Technical memo (PDF)](https://fraud-detection.eravila.dev/memo.pdf) — design decisions, metrics, SHAP analysis
 - [Training notebook](notebooks/01_eda_and_training.ipynb) — EDA, XGBoost + Optuna, SHAP
 - [BAF NeurIPS 2022 dataset](https://www.kaggle.com/datasets/sgpjesus/bank-account-fraud-dataset-neurips-2022)
 - [BAF paper](https://arxiv.org/abs/2211.13358)

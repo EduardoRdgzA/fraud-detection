@@ -9,10 +9,12 @@ RUN npm ci
 COPY frontend/ ./
 
 # Variables PUBLIC_* de Astro se hornean en build-time → deben existir antes
-# del build. Railway/compose las inyectan como build args.
-ARG PUBLIC_PROFILE_URL=""
+# del build. Railway/compose las inyectan como build args; los defaults apuntan
+# al dominio de producción (eravila.dev) para que un build sin overrides hornee
+# las URLs correctas.
+ARG PUBLIC_PROFILE_URL="https://eravila.dev"
 ENV PUBLIC_PROFILE_URL=$PUBLIC_PROFILE_URL
-ARG PUBLIC_SITE_URL=""
+ARG PUBLIC_SITE_URL="https://fraud-detection.eravila.dev"
 ENV PUBLIC_SITE_URL=$PUBLIC_SITE_URL
 
 RUN npm run build
