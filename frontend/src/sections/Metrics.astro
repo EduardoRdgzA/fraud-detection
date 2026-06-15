@@ -40,13 +40,19 @@ const t = getUi(lang).metrics;
 
     <div class="grid grid-2" style="margin-top: 2rem;">
       <div class="card">
-        <h3>{t.rocTitle}</h3>
+        <h3 class="curve-title">
+          {t.rocTitle}
+          <span class="curve-title-sub">{t.rocTitleSub}</span>
+        </h3>
         <div id="plot-roc" class="plot"></div>
         <p class="insight">{t.rocInsight}</p>
         <p class="data-source">{t.dataSource}</p>
       </div>
       <div class="card">
-        <h3>{t.prTitle}</h3>
+        <h3 class="curve-title">
+          {t.prTitle}
+          <span class="curve-title-sub">{t.prTitleSub}</span>
+        </h3>
         <div id="plot-pr" class="plot"></div>
         <p class="insight">{t.prInsight}</p>
         <p class="data-source">{t.dataSource}</p>
@@ -62,6 +68,33 @@ const t = getUi(lang).metrics;
     color: var(--text-faint);
     text-transform: uppercase;
     letter-spacing: 0.05em;
+  }
+  /* Nombre técnico en negrita (hereda h3) + nombre común atenuado. */
+  .curve-title-sub {
+    font-weight: 400;
+    color: var(--text-faint);
+    font-size: 0.92rem;
+  }
+  .curve-title-sub::before {
+    content: "· ";
+  }
+
+  /* En móvil el bento se arma en 2×2 (en vez de 4 cuadros sueltos a lo
+     ancho) y se reduce el tamaño del número para que no domine. */
+  @media (max-width: 560px) {
+    #metric-cards {
+      grid-template-columns: 1fr 1fr;
+      gap: 0.7rem;
+    }
+    #metric-cards .card {
+      padding: 0.95rem 1rem;
+    }
+    #metric-cards :global(.metric-value) {
+      font-size: 1.45rem;
+    }
+    #metric-cards :global(.metric-label) {
+      font-size: 0.68rem;
+    }
   }
   .insight {
     margin: 1rem 0 0;

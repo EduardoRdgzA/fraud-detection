@@ -23,30 +23,37 @@ const t = getUi(lang).behavior;
 
     <div class="grid grid-2" style="margin-top: 1.5rem;">
       <div class="card">
-        <h3>{t.cmTitle}</h3>
+        <h3 class="cm-title">
+          {t.cmTitle}
+          <span class="cm-title-sub">{t.cmTitleSub}</span>
+        </h3>
         <div id="plot-cm" class="plot"></div>
         <p class="insight" id="cm-insight">—</p>
       </div>
 
       <div class="card">
         <h3>{t.derivedTitle}</h3>
-        <div class="grid grid-2 derived-grid" style="margin-top: 0.7rem;">
-          <div class="derived">
-            <div class="derived-tag">Precision</div>
-            <div class="derived-value" data-derived="precision">—</div>
-            <div class="derived-translation">{t.precisionHint}</div>
-          </div>
-          <div class="derived">
+        <!-- Bento por importancia (ver memo.qmd): el tradeoff FN↔FP es el eje
+             central → Recall y Precision son la pareja líder (tiles grandes);
+             F1 resume ambas (medio); FPR es poco informativa bajo 1% de fraude
+             (tile chico y atenuado). -->
+        <div class="derived-bento" style="margin-top: 0.9rem;">
+          <div class="derived derived--lead" style="grid-area: recall;">
             <div class="derived-tag">Recall</div>
             <div class="derived-value" data-derived="recall">—</div>
             <div class="derived-translation">{t.recallHint}</div>
           </div>
-          <div class="derived">
+          <div class="derived derived--lead" style="grid-area: precision;">
+            <div class="derived-tag">Precision</div>
+            <div class="derived-value" data-derived="precision">—</div>
+            <div class="derived-translation">{t.precisionHint}</div>
+          </div>
+          <div class="derived derived--mid" style="grid-area: f1;">
             <div class="derived-tag">F1 score</div>
             <div class="derived-value" data-derived="f1">—</div>
             <div class="derived-translation">{t.f1Hint}</div>
           </div>
-          <div class="derived">
+          <div class="derived derived--low" style="grid-area: fpr;">
             <div class="derived-tag">False positive rate</div>
             <div class="derived-value" data-derived="fpr">—</div>
             <div class="derived-translation">{t.fprHint}</div>
@@ -76,19 +83,23 @@ const t = getUi(lang).behavior;
 
   function update(threshold: number) {
     const Plotly = getPlotly();
+    const narrow = window.matchMedia("(max-width: 600px)").matches;
     const { tp, fp, tn, fn } = confusion(rows, threshold);
     const cm = [
       [tn, fp],
       [fn, tp],
     ];
 
+    // Parte "Predicción: legítima" en dos líneas para que no aplaste la matriz.
+    const wrap = (s: string) => s.replace(/:\s+/, ":<br>");
+
     Plotly.react(
       "plot-cm",
       [
         {
           z: cm,
-          x: [t.cmPredLegit, t.cmPredFraud],
-          y: [t.cmRealLegit, t.cmRealFraud],
+          x: [t.cmPredLegit, t.cmPredFraud].map(wrap),
+          y: [t.cmRealLegit, t.cmRealFraud].map(wrap),
           type: "heatmap",
           colorscale: [
             [0, "#14181d"],
@@ -97,14 +108,17 @@ const t = getUi(lang).behavior;
           showscale: false,
           text: cm.map((r) => r.map(fmt)),
           texttemplate: "%{text}",
-          textfont: { color: "#e6e8eb", size: 14, family: "ui-monospace" },
+          textfont: { color: "#e6e8eb", size: narrow ? 12 : 14, family: "ui-monospace" },
           hoverinfo: "skip",
         },
       ],
       baseLayout({
-        margin: { t: 10, b: 60, l: 140, r: 20 },
-        xaxis: { side: "bottom", tickfont: { size: 11 } },
-        yaxis: { autorange: "reversed", automargin: true, tickfont: { size: 11 } },
+        // X: horizontal en dos líneas (más margen inferior para que quepan).
+        // Y: vertical (tickangle -90) para que no se coma el ancho; automargin
+        // ajusta el resto. Así la matriz deja de quedar aplastada.
+        margin: { t: 10, b: 64, l: 12, r: 12 },
+        xaxis: { side: "bottom", tickangle: 0, automargin: true, tickfont: { size: narrow ? 9 : 11 } },
+        yaxis: { autorange: "reversed", tickangle: -90, automargin: true, tickfont: { size: narrow ? 9 : 11 } },
       }),
       baseConfig
     );
@@ -154,6 +168,16 @@ const t = getUi(lang).behavior;
 </script>
 
 <style>
+  /* Nombre experto en negrita (hereda el peso de h3) + "matriz de confusión"
+     en peso normal y tono atenuado como aclaración. */
+  .cm-title-sub {
+    font-weight: 400;
+    color: var(--text-faint);
+    font-size: 0.92rem;
+  }
+  .cm-title-sub::before {
+    content: "· ";
+  }
   .insight {
     margin: 1rem 0 0;
     padding-top: 1rem;
@@ -166,13 +190,26 @@ const t = getUi(lang).behavior;
     color: var(--text);
     font-weight: 600;
   }
-  .derived-grid {
-    gap: 1.2rem;
+  /* Bento de métricas derivadas. Recall y Precision (pareja líder) ocupan las
+     dos columnas en tiles altos; F1 y FPR comparten la fila inferior, más
+     bajos. El tamaño de tile + la tipografía codifican la importancia. */
+  .derived-bento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "recall    precision"
+      "recall    precision"
+      "f1        fpr";
+    gap: 0.6rem;
   }
   .derived {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.85rem 0.95rem;
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.35rem;
   }
   .derived-tag {
     font-family: var(--mono);
@@ -193,6 +230,25 @@ const t = getUi(lang).behavior;
     color: var(--text-dim);
     line-height: 1.4;
     margin-top: 0.1rem;
+  }
+  /* Niveles de importancia (memo: tradeoff FN↔FP central; FPR poco
+     informativa bajo 1% de fraude). */
+  .derived--lead .derived-value {
+    font-size: clamp(1.9rem, 6vw, 2.4rem);
+  }
+  .derived--mid .derived-value {
+    font-size: 1.5rem;
+  }
+  .derived--low .derived-value {
+    font-size: 1.25rem;
+    color: var(--text-dim);
+  }
+  .derived--low .derived-tag,
+  .derived--low .derived-translation {
+    color: var(--text-faint);
+  }
+  .derived--low .derived-translation {
+    font-size: 0.72rem;
   }
   .data-source {
     margin: 1.5rem 0 0;

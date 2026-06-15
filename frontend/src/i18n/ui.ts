@@ -74,8 +74,10 @@ const ui = {
       cardRankAfter: "Calidad del ranking — después",
       aucRocBaseline: "AUC-ROC baseline",
       aucPrBaseline: "AUC-PR baseline",
-      rocTitle: "ROC curve",
-      prTitle: "Precision-Recall curve",
+      rocTitle: "Curva de sensibilidad–especificidad",
+      rocTitleSub: "curva ROC",
+      prTitle: "Curva de precisión–sensibilidad",
+      prTitleSub: "curva precision-recall",
       rocInsight:
         "Entre más pegada al vértice superior izquierdo, mejor distingue el modelo entre transacciones legítimas y fraudulentas. El modelo optimizado mejora +0.055 respecto a la versión inicial.",
       prInsight:
@@ -91,7 +93,8 @@ const ui = {
       h2: "Ajusta el balance entre cobertura y carga de trabajo",
       lead:
         'El threshold es el punto a partir del cual el modelo declara una transacción como sospechosa. No existe un valor "correcto" — depende de cuánta capacidad de revisión manual tenga el equipo. Subirlo reduce falsas alarmas pero deja escapar fraude; bajarlo atrapa más fraude pero genera más trabajo. Mueve el slider para ver el efecto en vivo sobre las 200 000 transacciones de test.',
-      cmTitle: "Confusion matrix",
+      cmTitle: "Matriz de error",
+      cmTitleSub: "matriz de confusión",
       derivedTitle: "Métricas derivadas",
       precisionHint: "De cada alerta, ¿cuántas eran fraude real?",
       recallHint: "Del fraude total, ¿cuánto capturó el modelo?",
@@ -124,6 +127,8 @@ const ui = {
         "El estatus de vivienda y el sistema operativo del dispositivo son las señales más determinantes. Variables de comportamiento reciente — frecuencia de solicitudes, visitas a sucursal — pesan más que datos demográficos estáticos como la edad del cliente.",
       dataSource:
         "Fuente: SHAP TreeExplainer sobre 2 000 transacciones de test del dataset BAF.",
+      plotTitle: "Importancia global de variables",
+      plotTitleSub: "valor SHAP medio",
       // client
       xAxisTitle: "Importancia relativa",
     },
@@ -230,8 +235,10 @@ const ui = {
       cardRankAfter: "Ranking quality — after",
       aucRocBaseline: "AUC-ROC baseline",
       aucPrBaseline: "AUC-PR baseline",
-      rocTitle: "ROC curve",
-      prTitle: "Precision-Recall curve",
+      rocTitle: "Sensitivity–specificity curve",
+      rocTitleSub: "ROC curve",
+      prTitle: "Precision–sensitivity curve",
+      prTitleSub: "precision-recall curve",
       rocInsight:
         "The closer the curve hugs the top-left corner, the better the model tells legitimate and fraudulent transactions apart. The tuned model improves by +0.055 over the initial version.",
       prInsight:
@@ -246,7 +253,8 @@ const ui = {
       h2: "Tune the balance between coverage and workload",
       lead:
         'The threshold is the point at which the model declares a transaction suspicious. There’s no "right" value — it depends on how much manual review capacity the team has. Raising it cuts false alarms but lets fraud slip through; lowering it catches more fraud but creates more work. Move the slider to see the effect live across all 200,000 test transactions.',
-      cmTitle: "Confusion matrix",
+      cmTitle: "Error matrix",
+      cmTitleSub: "confusion matrix",
       derivedTitle: "Derived metrics",
       precisionHint: "Of every alert, how many were actual fraud?",
       recallHint: "Of all fraud, how much did the model catch?",
@@ -278,6 +286,8 @@ const ui = {
         "Housing status and the device operating system are the most decisive signals. Recent-behavior variables — request frequency, branch visits — weigh more than static demographics like the customer’s age.",
       dataSource:
         "Source: SHAP TreeExplainer over 2,000 test transactions from the BAF dataset.",
+      plotTitle: "Global feature importance",
+      plotTitleSub: "mean SHAP value",
       xAxisTitle: "Relative importance",
     },
     demo: {

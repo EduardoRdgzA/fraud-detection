@@ -16,7 +16,11 @@ const t = getUi(lang).shap;
     <p class="lead" set:html={t.leadHtml} />
 
     <div class="card" style="margin-top: 1.6rem;">
-      <div id="plot-shap" class="plot" style="height: 520px;"></div>
+      <h3 class="plot-title">
+        {t.plotTitle}
+        <span class="plot-title-sub">{t.plotTitleSub}</span>
+      </h3>
+      <div id="plot-shap" class="plot"></div>
       <p class="insight">{t.insight}</p>
       <p class="data-source">{t.dataSource}</p>
     </div>
@@ -32,8 +36,36 @@ const t = getUi(lang).shap;
   const lang = langFromDocument();
   const t = getUi(lang).shap;
 
+  // Envuelve una etiqueta larga en hasta `maxLines` líneas (sin partir
+  // palabras) usando <br>, que Plotly respeta en las marcas del eje. Reduce
+  // el ancho que reserva automargin → las barras recuperan espacio en móvil.
+  function wrapLabel(s: string, maxChars: number, maxLines = 3, bold = false): string {
+    const words = s.split(" ");
+    let lines: string[] = [];
+    let cur = "";
+    for (const w of words) {
+      if (cur && (cur + " " + w).length > maxChars) {
+        lines.push(cur);
+        cur = w;
+      } else {
+        cur = cur ? cur + " " + w : w;
+      }
+    }
+    if (cur) lines.push(cur);
+    if (lines.length > maxLines) {
+      const head = lines.slice(0, maxLines - 1);
+      head.push(lines.slice(maxLines - 1).join(" "));
+      lines = head;
+    }
+    // <b> por línea (Plotly lo respeta en las marcas del eje): alternar
+    // negrita/no-negrita separa visualmente cada categoría de la siguiente.
+    if (bold) lines = lines.map((l) => `<b>${l}</b>`);
+    return lines.join("<br>");
+  }
+
   async function render() {
     const Plotly = getPlotly();
+    const narrow = window.matchMedia("(max-width: 600px)").matches;
     const data = await fetchShap();
 
     const nFeatures = data.feature_names.length;
@@ -55,26 +87,32 @@ const t = getUi(lang).shap;
       return isTop3 ? PLOT_COLORS.accent : "#3a5a8c";
     });
 
+    // En móvil las etiquetas se parten más agresivo (líneas más cortas) para
+    // dejar más ancho a las barras; en desktop hay sitio de sobra.
+    const maxChars = narrow ? 16 : 26;
+
     Plotly.newPlot(
       "plot-shap",
       [
         {
           x: values,
-          y: top.map((d) => labelFor(d.name, lang)),
+          y: top.map((d, i) => wrapLabel(labelFor(d.name, lang), maxChars, 3, i % 2 === 0)),
           type: "bar",
           orientation: "h",
           marker: { color: colors },
           text: values.map((v) => v.toFixed(3)),
           textposition: "outside",
-          textfont: { family: "ui-monospace", size: 11, color: PLOT_COLORS.text },
+          textfont: { family: "ui-monospace", size: narrow ? 9 : 11, color: PLOT_COLORS.text },
           cliponaxis: false,
           hovertemplate: "%{y}: %{x:.3f}<extra></extra>",
         },
       ],
       baseLayout({
-        margin: { t: 10, b: 40, l: 240, r: 60 },
+        // Las etiquetas van envueltas en varias líneas + fuente más chica, así
+        // automargin reserva poco ancho a la izquierda y las barras respiran.
+        margin: { t: 10, b: 36, l: narrow ? 8 : 16, r: narrow ? 28 : 60 },
         xaxis: { title: t.xAxisTitle, showticklabels: false },
-        yaxis: { automargin: true },
+        yaxis: { automargin: true, tickfont: { size: narrow ? 9 : 10 } },
       }),
       baseConfig
     );
@@ -84,6 +122,25 @@ const t = getUi(lang).shap;
 </script>
 
 <style>
+  /* Título: nombre descriptivo en negrita + cantidad real atenuada. */
+  .plot-title-sub {
+    font-weight: 400;
+    color: var(--text-faint);
+    font-size: 0.92rem;
+  }
+  .plot-title-sub::before {
+    content: "· ";
+  }
+  /* Altura propia (id gana al .plot global). Más alta en móvil para que
+     quepan las etiquetas a 3 líneas sin que las barras se encimen. */
+  #plot-shap {
+    height: 560px;
+  }
+  @media (max-width: 600px) {
+    #plot-shap {
+      height: 660px;
+    }
+  }
   .insight {
     margin: 1rem 0 0;
     padding-top: 1rem;

@@ -1,4 +1,5 @@
 ---
+import { Icon } from "astro-icon/components";
 import { icon } from "../lib/icons";
 import { getUi, type Lang } from "../i18n/ui";
 
@@ -14,6 +15,24 @@ const MEMO_URL = lang === "en" ? "/memo-en.pdf" : "/memo.pdf";
 const NOTEBOOK_URL = `${REPO_URL}/blob/main/notebooks/01_eda_and_training.ipynb`;
 const SWEETVIZ_URL = "/sweetviz.html";
 
+// ── Stack técnico ──
+// Iconos monocromáticos de Simple Icons (heredan el color vía currentColor).
+// Las tecnologías sin icono en el set (XGBoost, SHAP) van al final.
+const STACK = [
+  { label: "Python 3.12", icon: "simple-icons:python" },
+  { label: "scikit-learn", icon: "simple-icons:scikitlearn" },
+  { label: "Optuna", icon: "simple-icons:optuna" },
+  { label: "FastAPI", icon: "simple-icons:fastapi" },
+  { label: "Astro", icon: "simple-icons:astro" },
+  { label: "TypeScript", icon: "simple-icons:typescript" },
+  { label: "Plotly.js", icon: "simple-icons:plotly" },
+  { label: "Docker", icon: "simple-icons:docker" },
+  { label: "GitHub Actions", icon: "simple-icons:githubactions" },
+  { label: "Quarto", icon: "simple-icons:quarto" },
+  { label: "XGBoost" },
+  { label: "SHAP" },
+];
+
 // ── Contacto (footer) ──
 const GITHUB_PROFILE = "https://github.com/EduardoRdgzA";
 const LINKEDIN_URL = "https://www.linkedin.com/in/eduardo-rdgz-avila";
@@ -26,7 +45,7 @@ const X_URL = "https://x.com/Eduardo_R_A";
     <h2>{t.h2}</h2>
     <p class="lead">{t.lead}</p>
 
-    <div class="grid grid-2" style="margin-top: 2rem;">
+    <div class="resource-bento">
       <a class="card resource" href={REPO_URL} target="_blank" rel="noopener">
         <div class="resource-icon" set:html={icon.github(32)} />
         <h3>{t.repoTitle}</h3>
@@ -56,18 +75,14 @@ const X_URL = "https://x.com/Eduardo_R_A";
     <div class="stack-section">
       <p class="eyebrow" style="margin-bottom: 0.8rem;">{t.stackTitle}</p>
       <div class="stack-badges">
-        <span class="badge">Python 3.12</span>
-        <span class="badge">scikit-learn</span>
-        <span class="badge">XGBoost</span>
-        <span class="badge">Optuna</span>
-        <span class="badge">SHAP</span>
-        <span class="badge">FastAPI</span>
-        <span class="badge">Astro</span>
-        <span class="badge">TypeScript</span>
-        <span class="badge">Plotly.js</span>
-        <span class="badge">Docker</span>
-        <span class="badge">GitHub Actions</span>
-        <span class="badge">Quarto</span>
+        {
+          STACK.map((s) => (
+            <span class="badge">
+              {s.icon && <Icon name={s.icon} class="badge-icon" />}
+              {s.label}
+            </span>
+          ))
+        }
       </div>
     </div>
   </div>
@@ -113,10 +128,38 @@ const X_URL = "https://x.com/Eduardo_R_A";
 </footer>
 
 <style>
+  /* Bento de recursos (sin apilar). Móvil: Repo hero arriba (ancho), Memo +
+     Notebook en pareja, EDA ancho abajo. Desktop: Repo hero alto a la izquierda,
+     Memo/Notebook arriba-der, EDA ancho abajo-der. */
+  .resource-bento {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "repo     repo"
+      "memo     notebook"
+      "eda      eda";
+    gap: 0.6rem;
+    margin-top: 1.6rem;
+  }
+  .resource:nth-child(1) { grid-area: repo; }
+  .resource:nth-child(2) { grid-area: memo; }
+  .resource:nth-child(3) { grid-area: notebook; }
+  .resource:nth-child(4) { grid-area: eda; }
+  @media (min-width: 721px) {
+    .resource-bento {
+      grid-template-columns: 1.3fr 1fr 1fr;
+      grid-template-areas:
+        "repo memo notebook"
+        "repo eda  eda";
+    }
+  }
+
   .resource {
     display: flex;
     flex-direction: column;
-    gap: 0.6rem;
+    gap: 0.3rem;
+    /* card compacta: todo el bento debe caber en una pantalla */
+    padding: 0.85rem 1rem;
     text-decoration: none;
     color: var(--text);
     position: relative;
@@ -135,18 +178,18 @@ const X_URL = "https://x.com/Eduardo_R_A";
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 52px;
-    height: 52px;
-    border-radius: 10px;
+    width: 40px;
+    height: 40px;
+    border-radius: 9px;
     background: linear-gradient(180deg, rgba(79, 140, 255, 0.18), rgba(79, 140, 255, 0.06));
     border: 1px solid rgba(79, 140, 255, 0.25);
     color: var(--accent);
-    margin-bottom: 0.4rem;
+    margin-bottom: 0.2rem;
     transition: transform 0.3s ease, background 0.3s ease;
   }
   .resource-icon svg {
-    width: 26px;
-    height: 26px;
+    width: 20px;
+    height: 20px;
   }
   .resource:hover .resource-icon {
     transform: scale(1.05) rotate(-3deg);
@@ -154,17 +197,20 @@ const X_URL = "https://x.com/Eduardo_R_A";
   }
   .resource h3 {
     margin: 0;
+    font-size: 0.98rem;
   }
   .resource p {
     margin: 0;
     color: var(--text-dim);
-    font-size: 0.95rem;
+    font-size: 0.82rem;
+    line-height: 1.45;
   }
   .resource-arrow {
     color: var(--accent);
     font-family: var(--mono);
     align-self: flex-end;
-    font-size: 1.2rem;
+    margin-top: auto;
+    font-size: 1rem;
     transition: transform 0.25s ease;
   }
   .resource:hover .resource-arrow {
@@ -179,6 +225,16 @@ const X_URL = "https://x.com/Eduardo_R_A";
     display: flex;
     flex-wrap: wrap;
     gap: 0.4rem;
+  }
+  /* icono monocromático (currentColor) alineado con el texto del badge */
+  .stack-badges .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .badge-icon {
+    width: 13px;
+    height: 13px;
   }
 
   /* ── Footer ── */
