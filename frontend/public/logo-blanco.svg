@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="currentColor">
+  <!-- Plantilla recoloreable: base blanca, marca en currentColor.
+       Uso: define el color con CSS `color`, o reemplaza "currentColor" por tu hex.
+       El agujero del logo es blanco (= base) para que lea como hueco. -->
+  <rect width="64" height="64" rx="12" fill="#FFFFFF"/>
+  <g transform="translate(3.5,8.9) scale(0.02338)">
+    <circle cx="1050" cy="880" r="660"/>
+    <circle cx="480" cy="1470" r="290"/>
+    <circle cx="480" cy="1485" r="150" fill="#FFFFFF"/>
+  </g>
+  <path d="M45.5 43.5 L57.5 43.5" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+</svg>

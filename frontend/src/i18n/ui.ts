@@ -23,6 +23,9 @@ const ui = {
   es: {
     meta: {
       title: "Fraud Detection — XGBoost + SHAP",
+      // título de la pestaña del navegador (corto + autoría); el `title` de
+      // arriba se reserva para og:title/twitter:title (más descriptivo).
+      docTitle: "Fraud · Rdgz-Á",
       description:
         "Detección de fraude bancario sobre el dataset BAF (NeurIPS 2022) con XGBoost, Optuna y SHAP. Demo desplegado con FastAPI + Astro.",
       ogLocale: "es_ES",
@@ -185,6 +188,7 @@ const ui = {
   en: {
     meta: {
       title: "Fraud Detection — XGBoost + SHAP",
+      docTitle: "Fraud · Rdgz-Á",
       description:
         "Bank fraud detection on the BAF dataset (NeurIPS 2022) with XGBoost, Optuna, and SHAP. Demo deployed with FastAPI + Astro.",
       ogLocale: "en_US",

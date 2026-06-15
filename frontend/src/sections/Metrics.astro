@@ -79,8 +79,13 @@ const t = getUi(lang).metrics;
     content: "· ";
   }
 
-  /* En móvil el bento se arma en 2×2 (en vez de 4 cuadros sueltos a lo
-     ancho) y se reduce el tamaño del número para que no domine. */
+  /* Bento 2×2 emparejado (baseline→final por fila) en todos los tamaños —
+     misma sensación en escritorio que en móvil (en vez de 4 en fila). */
+  #metric-cards {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* En móvil se reduce el tamaño del número para que no domine. */
   @media (max-width: 560px) {
     #metric-cards {
       grid-template-columns: 1fr 1fr;

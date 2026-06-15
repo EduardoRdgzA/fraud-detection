@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="#FFFFFF">
+  <!-- Favicon: base/exterior en el azul oscuro del fondo de la pagina
+       (token bg, #0b0d10) y la marca en blanco. El agujero del logo se rellena
+       con el mismo fondo para que lea como hueco. Derivado de logo-blanco.svg. -->
+  <rect width="64" height="64" rx="12" fill="#0b0d10"/>
+  <g transform="translate(3.5,8.9) scale(0.02338)">
+    <circle cx="1050" cy="880" r="660"/>
+    <circle cx="480" cy="1470" r="290"/>
+    <circle cx="480" cy="1485" r="150" fill="#0b0d10"/>
+  </g>
+  <path d="M45.5 43.5 L57.5 43.5" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>
+</svg>

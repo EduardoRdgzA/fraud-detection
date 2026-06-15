@@ -14,9 +14,12 @@ const { lang = "es", title, description } = Astro.props;
 const t = getUi(lang).meta;
 
 const pageTitle = title ?? t.title;
+// El título de la pestaña es corto + autoría; el social (og/twitter) sigue
+// siendo el descriptivo `pageTitle`.
+const docTitle = title ?? t.docTitle;
 const pageDescription = description ?? t.description;
 
-// Dominio público de la app (ej. https://fraud.ilc-hub.com), inyectado en
+// Dominio público de la app (ej. https://fraud-detection.eravila.dev), inyectado en
 // build-time vía PUBLIC_SITE_URL. Si no está seteado, se omiten canonical/og:url.
 const siteUrl = import.meta.env.PUBLIC_SITE_URL;
 const canonicalURL = siteUrl
@@ -37,6 +40,7 @@ const ogImageAlt = t.ogImageAlt;
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=5" />
     <meta name="description" content={pageDescription} />
     {canonicalURL && <link rel="canonical" href={canonicalURL} />}
     {
@@ -75,7 +79,7 @@ const ogImageAlt = t.ogImageAlt;
     <meta name="twitter:description" content={pageDescription} />
     {ogImage && <meta name="twitter:image" content={ogImage} />}
 
-    <title>{pageTitle}</title>
+    <title>{docTitle}</title>
     <link rel="preconnect" href="https://cdn.plot.ly" />
     <script
       is:inline
